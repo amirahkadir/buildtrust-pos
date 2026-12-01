@@ -20,8 +20,7 @@ SET time_zone = "+00:00";
 --
 -- Database: `db_buildtrust_pos`
 --
-CREATE DATABASE IF NOT EXISTS `db_buildtrust_pos` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE `db_buildtrust_pos`;
+
 
 -- --------------------------------------------------------
 

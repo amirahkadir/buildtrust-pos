@@ -2,7 +2,7 @@
 // db.php
 // Konfigurasi koneksi database menggunakan PDO
 
-$host = 'localhost';
+$host = "localhost";
 $port = 3306;
 $db   = 'db_buildtrust_pos';
 $user = 'root';

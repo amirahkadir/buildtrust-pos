@@ -32,7 +32,7 @@ function getGlobalState($pdo) {
     foreach ($products as &$p) {
         $p['id'] = (int)$p['id'];
         $p['harga'] = (int)$p['harga'];
-        $p['stok'] = (int)$p['stok'];
+        $p['stok'] = (float)$p['stok'];
         $p['minStok'] = (int)$p['min_stok']; // mapping min_stok ke minStok
         unset($p['min_stok']);
     }
@@ -53,10 +53,18 @@ function getGlobalState($pdo) {
         $l['waktu'] = date('Y-m-d H:i', strtotime($l['waktu']));
     }
 
+    // 4. Get Suppliers
+    $stmtSupplier = $pdo->query("SELECT * FROM suppliers ORDER BY nama_supplier ASC");
+    $suppliers = $stmtSupplier->fetchAll(PDO::FETCH_ASSOC);
+
+    foreach ($suppliers as &$s) {
+        $s['id'] = (int)$s['id'];
+    }
     return [
         'products' => $products,
         'jurnal' => $jurnal,
-        'logs' => $logs
+        'logs' => $logs,
+        'suppliers' => $suppliers
     ];
 }
 
@@ -79,7 +87,7 @@ try {
                 throw new Exception('Anda tidak memiliki hak akses (Administrator) untuk melakukan aksi ini!');
             }
         } elseif ($action === 'checkout') {
-            if ($role !== 'admin' && $role !== 'kasir') {
+            if ($role !== 'owner' && $role !== 'kasir') {
                 throw new Exception('Hanya Administrator atau Kasir yang memiliki akses untuk melakukan transaksi!');
             }
         }
@@ -206,8 +214,69 @@ try {
             ]);
             break;
 
+            case 'create_supplier':
+                $data = json_decode(file_get_contents('php://input'), true);
+                if (empty($data['kode_supplier']) || empty($data['nama_supplier'])) {
+                    echo json_encode([
+                        'status' => 'error',
+                        'message' => 'Kode dan nama supplier wajib diisi.'
+                    ]);
+                    break;
+                }
+                $stmt = $pdo->prepare("
+                    INSERT INTO suppliers
+                    (kode_supplier, nama_supplier, telepon, email, alamat, status)
+                    VALUES (?, ?, ?, ?, ?, 'Aktif')
+                ");
+                $stmt->execute([
+                    $data['kode_supplier'],
+                    $data['nama_supplier'],
+                    $data['telepon'] ?? '',
+                    $data['email'] ?? '',
+                    $data['alamat'] ?? ''
+                ]);
+                echo json_encode([
+                    'status' => 'success',
+                    'message' => 'Supplier berhasil ditambahkan.'
+                ]);
+                break;
+
+            case 'update_supplier':
+                $data = json_decode(file_get_contents('php://input'), true);
+                
+                if (empty($data['id']) || empty($data['kode_supplier']) || empty($data['nama_supplier'])) {
+                    echo json_encode([
+                        'status' => 'error',
+                        'message' => 'ID, kode, dan nama supplier wajib diisi.'
+                    ]);
+                    break;
+                }
+                
+                $stmt = $pdo->prepare("
+                    UPDATE suppliers
+                    SET kode_supplier = ?, nama_supplier = ?, telepon = ?, email = ?, alamat = ?, status = ?
+                    WHERE id = ?
+                ");
+                
+                $stmt->execute([
+                    $data['kode_supplier'],
+                    $data['nama_supplier'],
+                    $data['telepon'] ?? '',
+                    $data['email'] ?? '',
+                    $data['alamat'] ?? '',
+                    $data['status'] ?? 'Aktif',
+                    $data['id']
+                ]);
+                
+                echo json_encode([
+                    'status' => 'success',
+                    'message' => 'Supplier berhasil diperbarui.'
+                ]);
+                break;
+
         case 'add_product':
             $nama = trim($input['nama'] ?? '');
+            $barcode = trim($input['barcode'] ?? '');
             $merk = trim($input['merk'] ?? '');
             $kategori = trim($input['kategori'] ?? '');
             $harga = (int)($input['harga'] ?? 0);
@@ -215,6 +284,7 @@ try {
             $stok = (int)($input['stok'] ?? 0);
             $minStok = (int)($input['minStok'] ?? $input['min_stok'] ?? 0);
             $konversi = trim($input['konversi'] ?? '');
+            $pilihanWarna = trim($input['pilihan_warna'] ?? '');
 
             if (empty($nama) || empty($merk) || empty($kategori) || $harga <= 0 || empty($satuan) || $stok < 0 || $minStok < 0) {
                 throw new Exception('Input data produk tidak valid!');
@@ -224,12 +294,13 @@ try {
                 $konversi = "1 $satuan = 1 Unit";
             }
 
+            $pilihanWarnaDb = !empty($pilihanWarna) ? $pilihanWarna : null;
+
             $pdo->beginTransaction();
 
-            $stmt = $pdo->prepare("INSERT INTO products (nama, merk, kategori, harga, satuan, stok, min_stok, konversi) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-            $stmt->execute([$nama, $merk, $kategori, $harga, $satuan, $stok, $minStok, $konversi]);
+            $stmt = $pdo->prepare("INSERT INTO products (nama, barcode, merk, kategori, harga, satuan, stok, min_stok, konversi, pilihan_warna) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt->execute([$nama, $barcode, $merk, $kategori, $harga, $satuan, $stok, $minStok, $konversi, $pilihanWarnaDb]);
 
-            // Catat log
             $stmtLog = $pdo->prepare("INSERT INTO activity_logs (user, aksi, tipe) VALUES (?, ?, ?)");
             $stmtLog->execute([$_SESSION['nama'], "Berhasil menambah material baru: {$nama} (Stok: {$stok})", 'sukses']);
 
@@ -279,16 +350,25 @@ try {
                     throw new Exception("Stok produk {$product['nama']} tidak mencukupi!");
                 }
 
-                $itemSubtotal = $product['harga'] * $qty;
+                $itemHarga = isset($item['harga']) ? (float)$item['harga'] : (float)$product['harga'];
+                $itemSubtotal = $itemHarga * $qty;
                 $subtotal += $itemSubtotal;
+
+                $varian = trim($item['varian'] ?? '');
+                $namaTampil = !empty($varian) ? "{$product['nama']} [Warna: {$varian}]" : $product['nama'];
 
                 $itemsToProcess[] = [
                     'product_id' => $product['id'],
-                    'nama' => $product['nama'],
-                    'harga' => (int)$product['harga'],
-                    'satuan' => $product['satuan'],
+                    'nama' => $namaTampil,
+                    'harga' => (int)$itemHarga,
+                    'satuan' => $item['satuan'] ?? $product['satuan'],
+                    'varian' => !empty($varian) ? $varian : null,
                     'qty' => $qty,
-                    'new_stok' => $product['stok'] - $qty
+                    'new_stok' => $product['stok'] - (
+                        ($item['satuan'] !== $product['satuan'] && !empty($item['konversi']))
+                        ? $qty / (float)preg_replace('/[^0-9.]/', '', explode('=', $item['konversi'])[1])
+                        : $qty
+                    )
                 ];
             }
 
@@ -313,11 +393,11 @@ try {
             $txId = $pdo->lastInsertId();
 
             // 3. Simpan Detail Item & Kurangi Stok
-            $stmtItem = $pdo->prepare("INSERT INTO transaction_items (transaction_id, product_id, qty, harga, satuan) VALUES (?, ?, ?, ?, ?)");
+            $stmtItem = $pdo->prepare("INSERT INTO transaction_items (transaction_id, product_id, qty, harga, satuan, catatan_varian) VALUES (?, ?, ?, ?, ?, ?)");
             $stmtUpdStok = $pdo->prepare("UPDATE products SET stok = ? WHERE id = ?");
 
             foreach ($itemsToProcess as $it) {
-                $stmtItem->execute([$txId, $it['product_id'], $it['qty'], $it['harga'], $it['satuan']]);
+                $stmtItem->execute([$txId, $it['product_id'], $it['qty'], $it['harga'], $it['satuan'], $it['varian']]);
                 $stmtUpdStok->execute([$it['new_stok'], $it['product_id']]);
             }
 

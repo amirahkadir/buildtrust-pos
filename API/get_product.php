@@ -1,15 +1,11 @@
 <?php
+
 include '../config/db.php';
 
-$query = "SELECT * FROM produk";
-$result = mysqli_query($conn, $query);
+$query = "SELECT * FROM products";
+$stmt = $pdo->query($query);
 
-$data = [];
-
-while ($row = mysqli_fetch_assoc($result)) {
-    $data[] = $row;
-}
+$data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 header('Content-Type: application/json');
 echo json_encode($data);
-?>
