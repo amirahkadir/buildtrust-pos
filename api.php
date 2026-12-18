@@ -248,7 +248,10 @@ function getGlobalState($pdo) {
                 $t['id'] = $tid;
                 $t['shift_id'] = isset($t['shift_id']) && $t['shift_id'] !== null ? (int)$t['shift_id'] : null;
                 $t['user_id'] = isset($t['user_id']) && $t['user_id'] !== null ? (int)$t['user_id'] : null;
-                $t['alamat_pengiriman'] = $t['alamat_pengiriman'] ?? '';
+                $t['jenis_order'] = $t['jenis_order'] ?? 'offline_pos';
+                $t['no_hp_pembeli'] = !empty($t['no_hp_pembeli']) ? $t['no_hp_pembeli'] : ($t['no_hp'] ?? '');
+                $t['alamat_pengiriman'] = !empty($t['alamat_pengiriman']) ? $t['alamat_pengiriman'] : ($t['alamat_kirim'] ?? '');
+                $t['metode_pengambilan'] = $t['metode_pengambilan'] ?? 'ambil_toko';
                 $t['subtotal'] = (int)$t['subtotal'];
                 $t['diskon_nota'] = isset($t['diskon_nota']) ? (float)$t['diskon_nota'] : 0.0;
                 $t['tax'] = (int)$t['tax'];
@@ -257,8 +260,10 @@ function getGlobalState($pdo) {
                 $t['kembalian'] = (int)$t['kembalian'];
                 $t['status_transaksi'] = $t['status_transaksi'] ?? 'selesai';
                 $t['status_pengiriman'] = $t['status_pengiriman'] ?? 'selesai';
+                $t['status_pesanan'] = $t['status_pesanan'] ?? 'selesai';
+                $t['catatan_pembeli'] = $t['catatan_pembeli'] ?? '';
                 $t['catatan_void'] = $t['catatan_void'] ?? null;
-                $t['kasir_nama'] = $t['kasir_nama'] ?? 'Sistem';
+                $t['kasir_nama'] = $t['kasir_nama'] ?? ($t['jenis_order'] === 'online_customer' ? 'Online Store' : 'Sistem');
                 $t['tanggal'] = date('d/m/Y H:i', strtotime($t['created_at']));
                 $t['items'] = $itemsByTx[$tid] ?? [];
                 $t['pengiriman'] = $pengirimanByTx[$tid] ?? [];
@@ -362,6 +367,18 @@ function getGlobalState($pdo) {
         $shifts = [];
     }
 
+    // Hitung jumlah pesanan online yang menunggu konfirmasi (untuk badge notifikasi sidebar)
+    $pendingOnlineCount = 0;
+    $onlineOrders = [];
+    foreach ($transactions as $txRow) {
+        if (($txRow['jenis_order'] ?? 'offline_pos') === 'online_customer') {
+            $onlineOrders[] = $txRow;
+            if (($txRow['status_pesanan'] ?? '') === 'menunggu_konfirmasi') {
+                $pendingOnlineCount++;
+            }
+        }
+    }
+
     return [
         'products' => $products,
         'jurnal' => $jurnal,
@@ -369,14 +386,90 @@ function getGlobalState($pdo) {
         'suppliers' => $suppliers,
         'users' => $users,
         'transactions' => $transactions,
+        'online_orders' => $onlineOrders,
+        'pending_online_count' => $pendingOnlineCount,
         'active_shift' => $activeShift,
         'shifts' => $shifts
     ];
 }
 
+// Helper normalisasi nomor HP (hanya digit, format 62 / 08 konsisten untuk pencarian)
+function normalizePhoneDigits($phone) {
+    $digits = preg_replace('/[^0-9]/', '', (string)$phone);
+    if (strpos($digits, '62') === 0) {
+        $digits = '0' . substr($digits, 2);
+    }
+    return $digits;
+}
+
+// Helper ambil daftar pesanan online lengkap beserta itemnya
+function fetchOnlineOrders($pdo) {
+    $stmt = $pdo->query("
+        SELECT t.*, u.nama AS kasir_nama
+        FROM transactions t
+        LEFT JOIN users u ON u.id = t.user_id
+        WHERE t.jenis_order = 'online_customer'
+        ORDER BY FIELD(t.status_pesanan, 'menunggu_konfirmasi', 'diproses', 'siap_diambil', 'dikirim', 'selesai', 'dibatalkan') ASC, t.id DESC
+        LIMIT 100
+    ");
+    $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    if (empty($orders)) return [];
+
+    $ids = array_map(function($r) { return (int)$r['id']; }, $orders);
+    $ph = implode(',', array_fill(0, count($ids), '?'));
+    $stmtIt = $pdo->prepare("
+        SELECT ti.*, p.nama AS produk_nama
+        FROM transaction_items ti
+        LEFT JOIN products p ON p.id = ti.product_id
+        WHERE ti.transaction_id IN ($ph)
+        ORDER BY ti.id ASC
+    ");
+    $stmtIt->execute($ids);
+    $itemsMap = [];
+    foreach ($stmtIt->fetchAll(PDO::FETCH_ASSOC) as $it) {
+        $tid = (int)$it['transaction_id'];
+        $itemsMap[$tid][] = [
+            'id' => (int)$it['id'],
+            'product_id' => (int)$it['product_id'],
+            'nama' => !empty($it['catatan_varian'])
+                ? ($it['produk_nama'] . ' [Warna: ' . $it['catatan_varian'] . ']')
+                : ($it['produk_nama'] ?? ('Produk #' . $it['product_id'])),
+            'qty' => (float)$it['qty'],
+            'qty_diambil' => isset($it['qty_diambil']) ? (float)$it['qty_diambil'] : 0.0,
+            'harga' => (int)$it['harga'],
+            'satuan' => $it['satuan'],
+            'varian' => $it['catatan_varian'] ?? null
+        ];
+    }
+
+    foreach ($orders as &$o) {
+        $tid = (int)$o['id'];
+        $o['id'] = $tid;
+        $o['subtotal'] = (int)$o['subtotal'];
+        $o['tax'] = (int)$o['tax'];
+        $o['total'] = (int)$o['total'];
+        $o['no_hp_pembeli'] = !empty($o['no_hp_pembeli']) ? $o['no_hp_pembeli'] : ($o['no_hp'] ?? '');
+        $o['alamat_pengiriman'] = !empty($o['alamat_pengiriman']) ? $o['alamat_pengiriman'] : ($o['alamat_kirim'] ?? '');
+        $o['metode_pengambilan'] = $o['metode_pengambilan'] ?? 'ambil_toko';
+        $o['status_pesanan'] = $o['status_pesanan'] ?? 'menunggu_konfirmasi';
+        $o['catatan_pembeli'] = $o['catatan_pembeli'] ?? '';
+        $o['tanggal'] = date('d/m/Y H:i', strtotime($o['created_at']));
+        $o['items'] = $itemsMap[$tid] ?? [];
+    }
+    return $orders;
+}
+
 try {
     // Middleware Autentikasi & Otorisasi
-    $publicActions = ['login', 'logout', 'get_user', 'register'];
+    $publicActions = [
+        'login',
+        'logout',
+        'get_user',
+        'register',
+        'get_public_products',
+        'create_online_order',
+        'track_online_order'
+    ];
     if (!in_array($action, $publicActions)) {
         if (!isset($_SESSION['user_id'])) {
             echo json_encode([
@@ -2126,6 +2219,452 @@ try {
                 'suggestions' => $suggestions,
                 'action_hint' => $actionHint,
                 'timestamp' => date('H:i')
+            ]);
+            break;
+
+        // =========================================================================
+        // TAHAP 6: ENDPOINT PUBLIK & STAFF UNTUK KATALOG BELANJA KONSUMEN (store.php)
+        // =========================================================================
+        case 'get_public_products':
+            $grosirMap = [];
+            try {
+                $stmtGr = $pdo->query("SELECT id, produk_id, min_qty, harga_satuan FROM harga_grosir ORDER BY produk_id ASC, min_qty ASC");
+                foreach ($stmtGr->fetchAll(PDO::FETCH_ASSOC) as $g) {
+                    $pid = (int)$g['produk_id'];
+                    $grosirMap[$pid][] = [
+                        'id' => (int)$g['id'],
+                        'min_qty' => (float)$g['min_qty'],
+                        'harga_satuan' => (float)$g['harga_satuan']
+                    ];
+                }
+            } catch (Exception $e) {
+                $grosirMap = [];
+            }
+
+            $stmtPub = $pdo->query("SELECT * FROM products WHERE stok > 0 ORDER BY kategori ASC, nama ASC");
+            $rawProds = $stmtPub->fetchAll(PDO::FETCH_ASSOC);
+            $publicProducts = [];
+            $categoriesSet = [];
+
+            foreach ($rawProds as $p) {
+                $katClean = trim($p['kategori'] ?? 'Lainnya');
+                if ($katClean === '') $katClean = 'Lainnya';
+                $categoriesSet[$katClean] = true;
+
+                $pid = (int)$p['id'];
+                $publicProducts[] = [
+                    'id' => $pid,
+                    'nama' => $p['nama'],
+                    'merk' => $p['merk'],
+                    'kategori' => $katClean,
+                    'harga' => (int)$p['harga'],
+                    'satuan' => $p['satuan'],
+                    'stok' => (float)$p['stok'],
+                    'konversi' => $p['konversi'] ?? '',
+                    'pilihan_warna' => $p['pilihan_warna'] ?? null,
+                    'gambar' => $p['gambar'] ?? null,
+                    'grosir' => $grosirMap[$pid] ?? []
+                ];
+            }
+
+            $categories = array_keys($categoriesSet);
+            sort($categories);
+
+            echo json_encode([
+                'status' => 'success',
+                'products' => $publicProducts,
+                'categories' => $categories
+            ]);
+            break;
+
+        case 'create_online_order':
+            $namaPembeli = trim($input['nama_pembeli'] ?? '');
+            $noHp = trim($input['no_hp'] ?? '');
+            $metodePengambilan = trim($input['metode_pengambilan'] ?? 'ambil_toko');
+            $alamat = trim($input['alamat'] ?? '');
+            $metodePembayaran = trim($input['metode_pembayaran'] ?? 'Bayar di Toko / COD');
+            $catatanPembeli = trim($input['catatan_pembeli'] ?? '');
+            $cart = $input['cart'] ?? [];
+
+            if (empty($namaPembeli)) {
+                throw new Exception('Nama pembeli wajib diisi!');
+            }
+            if (empty($noHp) || strlen(preg_replace('/[^0-9]/', '', $noHp)) < 8) {
+                throw new Exception('Nomor WhatsApp / HP tidak valid!');
+            }
+            if (!in_array($metodePengambilan, ['ambil_toko', 'kirim_alamat'])) {
+                $metodePengambilan = 'ambil_toko';
+            }
+            if ($metodePengambilan === 'kirim_alamat' && empty($alamat)) {
+                throw new Exception('Alamat lengkap wajib diisi untuk layanan Kirim ke Alamat!');
+            }
+            if (empty($cart) || !is_array($cart)) {
+                throw new Exception('Keranjang belanja Anda masih kosong!');
+            }
+
+            $pdo->beginTransaction();
+
+            $subtotal = 0;
+            $itemsToProcess = [];
+            $productCache = [];
+            $remainingStock = [];
+            $stmtGrosirCheck = $pdo->prepare("SELECT harga_satuan, min_qty FROM harga_grosir WHERE produk_id = ? AND min_qty <= ? ORDER BY min_qty DESC LIMIT 1");
+
+            foreach ($cart as $item) {
+                $prodId = (int)($item['productId'] ?? 0);
+                $qty = round((float)($item['qty'] ?? 0), 2);
+                if ($prodId <= 0 || $qty <= 0) continue;
+
+                if (!isset($productCache[$prodId])) {
+                    $stmtP = $pdo->prepare("SELECT * FROM products WHERE id = ? FOR UPDATE");
+                    $stmtP->execute([$prodId]);
+                    $product = $stmtP->fetch();
+                    if (!$product) {
+                        throw new Exception("Produk dengan ID {$prodId} tidak ditemukan!");
+                    }
+                    $productCache[$prodId] = $product;
+                    $remainingStock[$prodId] = (float)$product['stok'];
+                } else {
+                    $product = $productCache[$prodId];
+                }
+
+                if ($remainingStock[$prodId] + 0.0001 < $qty) {
+                    throw new Exception("Stok {$product['nama']} tidak mencukupi (tersisa {$remainingStock[$prodId]} {$product['satuan']}).");
+                }
+                $remainingStock[$prodId] = max(0, round($remainingStock[$prodId] - $qty, 2));
+
+                // Cek harga grosir otomatis
+                $isGrosir = false;
+                $stmtGrosirCheck->execute([$prodId, $qty]);
+                $grosirRow = $stmtGrosirCheck->fetch();
+                if ($grosirRow) {
+                    $itemHarga = (float)$grosirRow['harga_satuan'];
+                    $isGrosir = true;
+                } else {
+                    $itemHarga = (float)$product['harga'];
+                }
+
+                $itemSubtotal = (int)round($itemHarga * $qty);
+                $subtotal += $itemSubtotal;
+
+                $varian = trim($item['varian'] ?? '');
+                $namaTampil = !empty($varian) ? "{$product['nama']} [Warna: {$varian}]" : $product['nama'];
+
+                $itemsToProcess[] = [
+                    'product_id' => (int)$product['id'],
+                    'nama' => $namaTampil,
+                    'qty' => $qty,
+                    'harga' => (int)round($itemHarga),
+                    'satuan' => $product['satuan'],
+                    'varian' => !empty($varian) ? $varian : null,
+                    'is_grosir' => $isGrosir,
+                    'subtotal_item' => $itemSubtotal
+                ];
+            }
+
+            if (empty($itemsToProcess)) {
+                throw new Exception('Tidak ada item valid dalam keranjang!');
+            }
+
+            $tax = (int)round($subtotal * 0.11);
+            $totalVal = $subtotal + $tax;
+            $orderNo = "ORD-" . date('ymd') . "-" . rand(1000, 9999);
+
+            $stmtInsTx = $pdo->prepare("
+                INSERT INTO transactions (
+                    shift_id, user_id, jenis_order, nota_no, pelanggan, nama_pembeli, no_hp_pembeli, no_hp,
+                    alamat_pengiriman, alamat_kirim, metode_pengambilan, metode_pembayaran,
+                    subtotal, diskon_nota, tax, total, bayar, kembalian,
+                    status_transaksi, status_pengiriman, status_pesanan, catatan_pembeli
+                ) VALUES (
+                    NULL, NULL, 'online_customer', ?, ?, ?, ?, ?,
+                    ?, ?, ?, ?,
+                    ?, 0.00, ?, ?, 0, 0,
+                    'selesai', 'titip', 'menunggu_konfirmasi', ?
+                )
+            ");
+            $alamatDb = !empty($alamat) ? $alamat : null;
+            $stmtInsTx->execute([
+                $orderNo,
+                $namaPembeli,
+                $namaPembeli,
+                $noHp,
+                $noHp,
+                $alamatDb,
+                $alamatDb,
+                $metodePengambilan,
+                $metodePembayaran,
+                $subtotal,
+                $tax,
+                $totalVal,
+                !empty($catatanPembeli) ? $catatanPembeli : null
+            ]);
+            $txId = (int)$pdo->lastInsertId();
+
+            $stmtInsItem = $pdo->prepare("
+                INSERT INTO transaction_items (transaction_id, product_id, qty, qty_diambil, harga, diskon_item, satuan, catatan_varian)
+                VALUES (?, ?, ?, 0.00, ?, 0.00, ?, ?)
+            ");
+            foreach ($itemsToProcess as $it) {
+                $stmtInsItem->execute([$txId, $it['product_id'], $it['qty'], $it['harga'], $it['satuan'], $it['varian']]);
+            }
+
+            // Kurangi stok gudang untuk menahan / reservasi pesanan online
+            $stmtUpdStok = $pdo->prepare("UPDATE products SET stok = ? WHERE id = ?");
+            foreach ($remainingStock as $pid => $newStok) {
+                $stmtUpdStok->execute([$newStok, $pid]);
+            }
+
+            // Catat log masuknya pesanan online
+            $modeLabel = $metodePengambilan === 'kirim_alamat' ? 'Kirim ke Alamat' : 'Ambil di Toko';
+            $stmtLog = $pdo->prepare("INSERT INTO activity_logs (user, aksi, tipe) VALUES (?, ?, ?)");
+            $stmtLog->execute([
+                "Online Store ({$namaPembeli})",
+                "Pesanan Online baru #{$orderNo} senilai " . formatRupiah($totalVal) . " ({$modeLabel}, {$metodePembayaran}, HP: {$noHp})",
+                'info'
+            ]);
+
+            $pdo->commit();
+
+            echo json_encode([
+                'status' => 'success',
+                'message' => "Pesanan #{$orderNo} berhasil dibuat! Tim toko kami akan segera mengonfirmasi pesanan Anda.",
+                'order' => [
+                    'id' => $txId,
+                    'nota_no' => $orderNo,
+                    'pelanggan' => $namaPembeli,
+                    'no_hp_pembeli' => $noHp,
+                    'metode_pengambilan' => $metodePengambilan,
+                    'alamat_pengiriman' => $alamat,
+                    'metode_pembayaran' => $metodePembayaran,
+                    'catatan_pembeli' => $catatanPembeli,
+                    'subtotal' => $subtotal,
+                    'tax' => $tax,
+                    'total' => $totalVal,
+                    'status_pesanan' => 'menunggu_konfirmasi',
+                    'tanggal' => date('d/m/Y H:i'),
+                    'items' => $itemsToProcess
+                ]
+            ]);
+            break;
+
+        case 'track_online_order':
+            $query = trim($_GET['query'] ?? $input['query'] ?? '');
+            if (empty($query)) {
+                throw new Exception('Masukkan Nomor Order (contoh: ORD-...) atau Nomor HP untuk melacak pesanan.');
+            }
+
+            $qUpper = strtoupper($query);
+            $qDigits = normalizePhoneDigits($query);
+
+            $stmtAllOnline = $pdo->query("
+                SELECT * FROM transactions
+                WHERE jenis_order = 'online_customer'
+                ORDER BY id DESC
+                LIMIT 200
+            ");
+            $candidates = $stmtAllOnline->fetchAll(PDO::FETCH_ASSOC);
+            $matched = [];
+
+            foreach ($candidates as $row) {
+                $notaMatch = strtoupper($row['nota_no']) === $qUpper;
+                $hpRaw = !empty($row['no_hp_pembeli']) ? $row['no_hp_pembeli'] : ($row['no_hp'] ?? '');
+                $hpDigits = normalizePhoneDigits($hpRaw);
+                $hpMatch = (strlen($qDigits) >= 8 && !empty($hpDigits) && ($hpDigits === $qDigits || strpos($hpDigits, $qDigits) !== false));
+                if ($notaMatch || $hpMatch) {
+                    $matched[] = $row;
+                    if (count($matched) >= 10) break;
+                }
+            }
+
+            if (empty($matched)) {
+                echo json_encode([
+                    'status' => 'success',
+                    'orders' => [],
+                    'message' => 'Pesanan tidak ditemukan. Periksa kembali Nomor Order atau Nomor HP Anda.'
+                ]);
+                break;
+            }
+
+            $ids = array_map(function($r) { return (int)$r['id']; }, $matched);
+            $ph = implode(',', array_fill(0, count($ids), '?'));
+            $stmtIt = $pdo->prepare("
+                SELECT ti.*, p.nama AS produk_nama
+                FROM transaction_items ti
+                LEFT JOIN products p ON p.id = ti.product_id
+                WHERE ti.transaction_id IN ($ph)
+                ORDER BY ti.id ASC
+            ");
+            $stmtIt->execute($ids);
+            $itemsMap = [];
+            foreach ($stmtIt->fetchAll(PDO::FETCH_ASSOC) as $it) {
+                $tid = (int)$it['transaction_id'];
+                $itemsMap[$tid][] = [
+                    'nama' => !empty($it['catatan_varian'])
+                        ? ($it['produk_nama'] . ' [Warna: ' . $it['catatan_varian'] . ']')
+                        : ($it['produk_nama'] ?? ('Produk #' . $it['product_id'])),
+                    'qty' => (float)$it['qty'],
+                    'harga' => (int)$it['harga'],
+                    'satuan' => $it['satuan']
+                ];
+            }
+
+            $resultOrders = [];
+            foreach ($matched as $m) {
+                $tid = (int)$m['id'];
+                $resultOrders[] = [
+                    'id' => $tid,
+                    'nota_no' => $m['nota_no'],
+                    'pelanggan' => $m['pelanggan'],
+                    'no_hp_pembeli' => !empty($m['no_hp_pembeli']) ? $m['no_hp_pembeli'] : ($m['no_hp'] ?? ''),
+                    'metode_pengambilan' => $m['metode_pengambilan'] ?? 'ambil_toko',
+                    'alamat_pengiriman' => !empty($m['alamat_pengiriman']) ? $m['alamat_pengiriman'] : ($m['alamat_kirim'] ?? ''),
+                    'metode_pembayaran' => $m['metode_pembayaran'],
+                    'catatan_pembeli' => $m['catatan_pembeli'] ?? '',
+                    'subtotal' => (int)$m['subtotal'],
+                    'tax' => (int)$m['tax'],
+                    'total' => (int)$m['total'],
+                    'status_pesanan' => $m['status_pesanan'] ?? 'menunggu_konfirmasi',
+                    'tanggal' => date('d/m/Y H:i', strtotime($m['created_at'])),
+                    'items' => $itemsMap[$tid] ?? []
+                ];
+            }
+
+            echo json_encode([
+                'status' => 'success',
+                'orders' => $resultOrders
+            ]);
+            break;
+
+        case 'get_online_orders':
+            $orders = fetchOnlineOrders($pdo);
+            $pendingCount = 0;
+            foreach ($orders as $o) {
+                if ($o['status_pesanan'] === 'menunggu_konfirmasi') $pendingCount++;
+            }
+            echo json_encode([
+                'status' => 'success',
+                'orders' => $orders,
+                'pending_count' => $pendingCount
+            ]);
+            break;
+
+        case 'update_order_status':
+            $txId = (int)($input['transaction_id'] ?? 0);
+            $newStatus = trim($input['status_pesanan'] ?? '');
+            $validStatuses = ['menunggu_konfirmasi', 'diproses', 'siap_diambil', 'dikirim', 'selesai', 'dibatalkan'];
+
+            if ($txId <= 0 || !in_array($newStatus, $validStatuses)) {
+                throw new Exception('Parameter pembaruan status pesanan tidak valid!');
+            }
+
+            $pdo->beginTransaction();
+
+            $stmtTx = $pdo->prepare("SELECT * FROM transactions WHERE id = ? FOR UPDATE");
+            $stmtTx->execute([$txId]);
+            $tx = $stmtTx->fetch();
+
+            if (!$tx || ($tx['jenis_order'] ?? 'offline_pos') !== 'online_customer') {
+                throw new Exception('Pesanan online tidak ditemukan!');
+            }
+
+            $oldStatus = $tx['status_pesanan'] ?? 'menunggu_konfirmasi';
+            if ($oldStatus === 'dibatalkan') {
+                throw new Exception("Pesanan #{$tx['nota_no']} sudah dibatalkan dan tidak dapat diubah lagi.");
+            }
+            if ($oldStatus === 'selesai' && $newStatus !== 'selesai') {
+                throw new Exception("Pesanan #{$tx['nota_no']} sudah selesai & tercatat di jurnal. Gunakan menu Void/Retur (Owner/Admin) jika perlu pembatalan.");
+            }
+
+            $extraLog = '';
+
+            if ($newStatus === 'dibatalkan') {
+                // Kembalikan stok yang telah direservasi saat order dibuat
+                $stmtItems = $pdo->prepare("SELECT * FROM transaction_items WHERE transaction_id = ?");
+                $stmtItems->execute([$txId]);
+                $stmtRestore = $pdo->prepare("UPDATE products SET stok = ROUND(stok + ?, 2) WHERE id = ?");
+                foreach ($stmtItems->fetchAll(PDO::FETCH_ASSOC) as $it) {
+                    $stmtRestore->execute([(float)$it['qty'], (int)$it['product_id']]);
+                }
+
+                $stmtUpd = $pdo->prepare("
+                    UPDATE transactions
+                    SET status_pesanan = 'dibatalkan',
+                        status_transaksi = 'void',
+                        catatan_void = ?
+                    WHERE id = ?
+                ");
+                $stmtUpd->execute(["Pesanan online dibatalkan oleh {$_SESSION['nama']}", $txId]);
+                $extraLog = ' (Stok material dikembalikan ke gudang)';
+            } elseif ($newStatus === 'selesai') {
+                // Tandai lunas & diambil penuh
+                $stmtUpd = $pdo->prepare("
+                    UPDATE transactions
+                    SET status_pesanan = 'selesai',
+                        status_pengiriman = 'selesai',
+                        bayar = total,
+                        user_id = COALESCE(user_id, ?)
+                    WHERE id = ?
+                ");
+                $stmtUpd->execute([(int)$_SESSION['user_id'], $txId]);
+
+                $stmtUpdItems = $pdo->prepare("UPDATE transaction_items SET qty_diambil = qty WHERE transaction_id = ?");
+                $stmtUpdItems->execute([$txId]);
+
+                // Catat Jurnal Akuntansi Double-Entry (Kas/Pendapatan + HPP/Persediaan) jika belum pernah dicatat
+                $stmtCheckJrn = $pdo->prepare("SELECT COUNT(*) FROM jurnal WHERE transaction_id = ?");
+                $stmtCheckJrn->execute([$txId]);
+                if ((int)$stmtCheckJrn->fetchColumn() === 0) {
+                    $dateStr = date('Y-m-d');
+                    $jrnId1 = "JRN-" . rand(1000, 9999);
+                    $jrnId2 = "JRN-" . rand(1000, 9999);
+                    $totalVal = (int)$tx['total'];
+
+                    $stmtJrn = $pdo->prepare("INSERT INTO jurnal (jurnal_no, transaction_id, tanggal, ref, akun, d, k, `desc`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+                    $descSales = "Penjualan Online [Pelanggan: {$tx['pelanggan']}, Metode: {$tx['metode_pembayaran']}] - Order #{$tx['nota_no']}";
+                    $stmtJrn->execute([$jrnId1, $txId, $dateStr, '111', 'Kas Toko', $totalVal, 0, $descSales]);
+                    $stmtJrn->execute([$jrnId1, $txId, $dateStr, '411', 'Pendapatan Penjualan', 0, $totalVal, $descSales]);
+
+                    // Hitung HPP aktual berdasarkan products.harga_modal
+                    $stmtHpp = $pdo->prepare("
+                        SELECT SUM(ti.qty * COALESCE(p.harga_modal, 0))
+                        FROM transaction_items ti
+                        LEFT JOIN products p ON p.id = ti.product_id
+                        WHERE ti.transaction_id = ?
+                    ");
+                    $stmtHpp->execute([$txId]);
+                    $totalHpp = (int)round((float)$stmtHpp->fetchColumn());
+                    if ($totalHpp > 0) {
+                        $descHpp = "Pelepasan HPP Material Online - Order #{$tx['nota_no']}";
+                        $stmtJrn->execute([$jrnId2, $txId, $dateStr, '511', 'HPP (Beban Pokok Penjualan)', $totalHpp, 0, $descHpp]);
+                        $stmtJrn->execute([$jrnId2, $txId, $dateStr, '113', 'Persediaan Barang', 0, $totalHpp, $descHpp]);
+                    }
+                    $extraLog = ' (Jurnal Penjualan & HPP otomatis tercatat)';
+                }
+            } else {
+                $stmtUpd = $pdo->prepare("
+                    UPDATE transactions
+                    SET status_pesanan = ?,
+                        user_id = COALESCE(user_id, ?)
+                    WHERE id = ?
+                ");
+                $stmtUpd->execute([$newStatus, (int)$_SESSION['user_id'], $txId]);
+            }
+
+            $stmtLog = $pdo->prepare("INSERT INTO activity_logs (user, aksi, tipe) VALUES (?, ?, ?)");
+            $stmtLog->execute([
+                $_SESSION['nama'],
+                "Memperbarui status Pesanan Online #{$tx['nota_no']} ({$tx['pelanggan']}): {$oldStatus} → {$newStatus}{$extraLog}",
+                $newStatus === 'dibatalkan' ? 'warning' : 'sukses'
+            ]);
+
+            $pdo->commit();
+
+            echo json_encode([
+                'status' => 'success',
+                'message' => "Status Pesanan #{$tx['nota_no']} berhasil diubah menjadi " . strtoupper(str_replace('_', ' ', $newStatus)) . "!",
+                'orders' => fetchOnlineOrders($pdo),
+                'state' => getGlobalState($pdo)
             ]);
             break;
 

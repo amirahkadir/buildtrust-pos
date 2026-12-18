@@ -454,8 +454,9 @@
                     </ul>
                   </div>
                   
-                  <div class="header-action d-flex align-items-center ms-3">
-                    <a href="dashboard.php" class="btn btn-sm btn-outline-warning text-white font-bold border-2 px-4 py-2 rounded-pill transition-all">Masuk</a>
+                  <div class="header-action d-flex align-items-center gap-2 ms-3">
+                    <a href="store.php" class="btn btn-sm btn-warning text-dark font-bold px-3 py-2 rounded-pill transition-all" style="font-weight:700;">Belanja Konsumen</a>
+                    <a href="dashboard.php" class="btn btn-sm btn-outline-warning text-white font-bold border-2 px-4 py-2 rounded-pill transition-all">Masuk Staff</a>
                   </div>
                   <!-- navbar collapse -->
                 </nav>
@@ -487,6 +488,13 @@
                 <div class="d-flex flex-wrap justify-content-lg-start justify-content-center gap-3 wow fadeInUp" data-wow-delay=".6s">
                   <a href="dashboard.php" class="button button-lg">Masuk Sistem <i class="lni lni-chevron-right"></i> </a>
                   <a href="dashboard.php#register" class="button button-lg button-outline">Daftar Akun <i class="lni lni-user"></i> </a>
+                </div>
+                <div class="mt-4 wow fadeInUp" data-wow-delay=".7s">
+                  <a href="store.php" class="d-inline-flex align-items-center gap-2 text-decoration-none px-4 py-2.5 rounded-pill" style="background: rgba(245, 158, 11, 0.14); border: 1px solid #f59e0b; color: #fbbf24; font-weight: 700; font-size: 0.9rem;">
+                    <i class="lni lni-cart"></i>
+                    <span>Masuk ke Halaman Belanja Konsumen (Order dari Rumah)</span>
+                    <i class="lni lni-arrow-right"></i>
+                  </a>
                 </div>
               </div>
             </div>

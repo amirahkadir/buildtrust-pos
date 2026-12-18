@@ -84,6 +84,13 @@
                         </span>
                         <span id="badge-titipan-count" class="hidden px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-amber-500 text-slate-950">0</span>
                     </button>
+                    <button onclick="switchView('online-orders')" id="nav-online-orders" class="nav-btn w-full flex items-center justify-between gap-2 px-4 py-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+                        <span class="flex items-center gap-3">
+                            <i data-lucide="globe" class="w-5 h-5"></i>
+                            <span>Pesanan Online</span>
+                        </span>
+                        <span id="badge-online-count" class="hidden px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-rose-500 text-white animate-pulse">0</span>
+                    </button>
                     <button onclick="switchView('supplier')" id="nav-supplier" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition-all hidden">
                         <i data-lucide="truck" class="w-5 h-5"></i>
                         <span>Supplier</span>
@@ -738,6 +745,69 @@
                         </div>
 
                         <div id="titipan-list-container" class="space-y-4">
+                            <!-- Rendered dynamically by JS -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 10. VIEW: PESANAN ONLINE KONSUMEN (TAHAP 6 - ORDER DARI RUMAH) -->
+                <section id="view-online-orders" class="hidden space-y-6">
+                    <div class="bg-slate-900 text-white p-6 rounded-2xl border border-slate-800 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="px-2.5 py-0.5 text-[10px] bg-amber-500 text-slate-950 font-extrabold rounded-full uppercase tracking-wider">Online Store Integration</span>
+                                <a href="store.php" target="_blank" class="text-[11px] text-amber-400 hover:underline font-bold flex items-center gap-1">
+                                    <span>Buka Halaman Toko (store.php)</span>
+                                    <i data-lucide="external-link" class="w-3 h-3"></i>
+                                </a>
+                            </div>
+                            <h3 class="text-xl font-extrabold text-white">Manajemen Pesanan Online Konsumen</h3>
+                            <p class="text-xs text-slate-300 max-w-2xl">Terima pesanan dari katalog konsumen (Order dari Rumah), hubungi pembeli langsung via WhatsApp, dan perbarui status pesanan secara real-time. Saat status diubah ke <strong>Selesai</strong>, Jurnal Penjualan &amp; HPP dicatat otomatis.</p>
+                        </div>
+                        <div class="grid grid-cols-4 gap-2.5 shrink-0">
+                            <div class="bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2.5 text-center">
+                                <div id="kpi-online-pending" class="text-lg font-black text-rose-400">0</div>
+                                <div class="text-[9px] text-slate-300 font-semibold">Menunggu</div>
+                            </div>
+                            <div class="bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2.5 text-center">
+                                <div id="kpi-online-proses" class="text-lg font-black text-amber-400">0</div>
+                                <div class="text-[9px] text-slate-300 font-semibold">Diproses</div>
+                            </div>
+                            <div class="bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2.5 text-center">
+                                <div id="kpi-online-siap" class="text-lg font-black text-sky-400">0</div>
+                                <div class="text-[9px] text-slate-300 font-semibold">Siap / Kirim</div>
+                            </div>
+                            <div class="bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2.5 text-center">
+                                <div id="kpi-online-selesai" class="text-lg font-black text-emerald-400">0</div>
+                                <div class="text-[9px] text-slate-300 font-semibold">Selesai</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+                            <div>
+                                <h4 class="font-bold text-slate-900 text-lg">Daftar Pesanan Masuk dari Konsumen</h4>
+                                <p class="text-xs text-slate-400">Perbarui status pesanan agar konsumen langsung melihat progres pada fitur Lacak Pesanan di store.php</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="text" id="search-online-orders" oninput="renderOnlineOrders()" placeholder="Cari Order / Pembeli / No HP..." class="bg-slate-50 border border-slate-200 px-3 py-1.5 text-xs rounded-xl focus:outline-none focus:border-amber-500">
+                                <select id="filter-status-online" onchange="renderOnlineOrders()" class="bg-white border border-slate-200 px-3 py-1.5 text-xs font-semibold rounded-xl focus:outline-none focus:border-amber-500">
+                                    <option value="all">Semua Status</option>
+                                    <option value="menunggu_konfirmasi">Menunggu Konfirmasi</option>
+                                    <option value="diproses">Diproses</option>
+                                    <option value="siap_diambil">Siap Diambil</option>
+                                    <option value="dikirim">Dikirim</option>
+                                    <option value="selesai">Selesai</option>
+                                    <option value="dibatalkan">Dibatalkan</option>
+                                </select>
+                                <button type="button" onclick="loadOnlineOrders(true)" class="bg-slate-900 hover:bg-amber-500 text-white hover:text-slate-950 text-xs font-bold px-3.5 py-1.5 rounded-xl flex items-center gap-1 transition-all">
+                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="online-orders-container" class="space-y-4">
                             <!-- Rendered dynamically by JS -->
                         </div>
                     </div>
@@ -1551,8 +1621,14 @@
                 </p>
             </form>
 
-            <div class="text-center pt-2 border-t border-slate-800/80">
-                <span class="text-[10px] text-slate-500 font-medium">Kelompok 28 • Universitas Logistik & Bisnis Internasional</span>
+            <div class="pt-3 border-t border-slate-800/80 space-y-3">
+                <a href="store.php" class="w-full bg-slate-800 hover:bg-amber-500/20 text-amber-400 border border-amber-500/40 font-bold py-2.5 px-4 rounded-xl text-xs transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                    <span>Masuk ke Halaman Belanja Konsumen (Order dari Rumah)</span>
+                </a>
+                <div class="text-center">
+                    <span class="text-[10px] text-slate-500 font-medium">Kelompok 28 • Universitas Logistik & Bisnis Internasional</span>
+                </div>
             </div>
         </div>
     </div>
@@ -1564,6 +1640,7 @@
         let suppliers = [];
         let users = [];
         let transactions = [];
+        let onlineOrders = [];
         let activeShift = null;
         let shifts = [];
         let cart = [];
@@ -1642,6 +1719,7 @@
             const navKasir = document.getElementById('nav-kasir');
             const navRiwayat = document.getElementById('nav-riwayat');
             const navTitipan = document.getElementById('nav-titipan');
+            const navOnlineOrders = document.getElementById('nav-online-orders');
             const navSupplier = document.getElementById('nav-supplier');
             const navJurnal = document.getElementById('nav-jurnal');
             const navBukuBesar = document.getElementById('nav-bukubesar');
@@ -1651,7 +1729,7 @@
 
             const isOwnerOrAdmin = (role === 'owner' || role === 'admin');
 
-            const allNavs = [navDashboard, navKasir, navRiwayat, navTitipan, navJurnal, navBukuBesar, navStok, navLogs];
+            const allNavs = [navDashboard, navKasir, navRiwayat, navTitipan, navOnlineOrders, navJurnal, navBukuBesar, navStok, navLogs];
             allNavs.forEach(nav => {
                 if (nav) nav.classList.remove('hidden');
             });
@@ -1691,7 +1769,7 @@
                 if (navLogs) navLogs.classList.add('hidden');
 
                 const viewTitle = document.getElementById('view-title').innerText;
-                if (!viewTitle.includes("Kasir") && !viewTitle.includes("Dashboard") && !viewTitle.includes("Inventaris") && !viewTitle.includes("Riwayat") && !viewTitle.includes("Titip")) {
+                if (!viewTitle.includes("Kasir") && !viewTitle.includes("Dashboard") && !viewTitle.includes("Inventaris") && !viewTitle.includes("Riwayat") && !viewTitle.includes("Titip") && !viewTitle.includes("Pesanan Online")) {
                     switchView('kasir');
                 }
             } else if (role === 'admin') {
@@ -1869,9 +1947,11 @@
                         systemLogs = res.state.logs;
                         users = res.state.users || [];
                         transactions = res.state.transactions || [];
+                        onlineOrders = res.state.online_orders || [];
                         activeShift = res.state.active_shift || null;
                         shifts = res.state.shifts || [];
                         updateTitipanBadge();
+                        updateOnlineBadge();
                     } else if (res.message === 'not_logged_in') {
                         checkAuth();
                     } else {
@@ -1938,6 +2018,7 @@
                 kasir: "Kasir Pembelian Material & POS",
                 riwayat: "Riwayat Transaksi (Void/Retur) & Shift Kasir",
                 titipan: "Titip Material & Pengiriman Bertahap (Partial Delivery)",
+                'online-orders': "Pesanan Online Konsumen (Order dari Rumah)",
                 supplier: "Manajemen Supplier",
                 purchase: "Purchase Order",
                 jurnal: "Pencatatan Jurnal Umum (Double-Entry)",
@@ -1995,6 +2076,8 @@
                     renderRiwayat();
                 } else if (viewId === 'titipan') {
                     renderTitipan();
+                } else if (viewId === 'online-orders') {
+                    loadOnlineOrders(false);
                 } else if (viewId === 'supplier') {
                     renderSuppliers();
                 } else if (viewId === 'jurnal') {
@@ -5161,6 +5244,248 @@
                 chatbotIsSending = false;
                 appendChatbotBubble('bot', '⚠️ Gagal terhubung ke server database. Pastikan XAMPP Apache & MySQL aktif.');
                 console.error(err);
+            });
+        }
+
+        // =========================================================================
+        // TAHAP 6: MANAJEMEN PESANAN ONLINE KONSUMEN (KASIR / ADMIN / OWNER)
+        // =========================================================================
+        function updateOnlineBadge() {
+            const badge = document.getElementById('badge-online-count');
+            if (!badge) return;
+            const pendingCount = (onlineOrders || []).filter(o => o.status_pesanan === 'menunggu_konfirmasi').length;
+            if (pendingCount > 0) {
+                badge.innerText = pendingCount;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function formatWaNumber(rawHp) {
+            let digits = String(rawHp || '').replace(/[^0-9]/g, '');
+            if (!digits) return '';
+            if (digits.startsWith('0')) {
+                digits = '62' + digits.substring(1);
+            } else if (!digits.startsWith('62')) {
+                digits = '62' + digits;
+            }
+            return digits;
+        }
+
+        function loadOnlineOrders(showToastMsg = false) {
+            fetch('api.php?action=get_online_orders')
+                .then(res => res.json())
+                .then(res => {
+                    if (res.status === 'success') {
+                        onlineOrders = res.orders || [];
+                        updateOnlineBadge();
+                        renderOnlineOrders();
+                        if (showToastMsg) {
+                            showDialogMessage("Disegarkan", "Daftar pesanan online terbaru berhasil dimuat.", "sukses");
+                        }
+                    } else {
+                        showDialogMessage("Gagal", res.message || "Gagal memuat pesanan online.", "error");
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    showDialogMessage("Error", "Gagal mengambil pesanan online dari server.", "error");
+                });
+        }
+
+        function renderOnlineOrders() {
+            const container = document.getElementById('online-orders-container');
+            if (!container) return;
+
+            const all = onlineOrders || [];
+            document.getElementById('kpi-online-pending').innerText = all.filter(o => o.status_pesanan === 'menunggu_konfirmasi').length;
+            document.getElementById('kpi-online-proses').innerText = all.filter(o => o.status_pesanan === 'diproses').length;
+            document.getElementById('kpi-online-siap').innerText = all.filter(o => ['siap_diambil', 'dikirim'].includes(o.status_pesanan)).length;
+            document.getElementById('kpi-online-selesai').innerText = all.filter(o => o.status_pesanan === 'selesai').length;
+            updateOnlineBadge();
+
+            const searchQ = (document.getElementById('search-online-orders')?.value || '').toLowerCase();
+            const statusFilter = document.getElementById('filter-status-online')?.value || 'all';
+
+            const filtered = all.filter(o => {
+                const matchStatus = statusFilter === 'all' || o.status_pesanan === statusFilter;
+                const matchQ = !searchQ
+                    || (o.nota_no || '').toLowerCase().includes(searchQ)
+                    || (o.pelanggan || '').toLowerCase().includes(searchQ)
+                    || (o.no_hp_pembeli || '').toLowerCase().includes(searchQ);
+                return matchStatus && matchQ;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 bg-slate-50 border border-dashed border-slate-200 rounded-2xl text-slate-400 text-xs space-y-2">
+                        <i data-lucide="globe" class="w-10 h-10 mx-auto text-slate-300"></i>
+                        <p class="font-bold text-slate-600">Belum ada pesanan online pada filter ini.</p>
+                        <p>Konsumen dapat memesan langsung melalui halaman <a href="store.php" target="_blank" class="text-amber-600 font-bold underline">store.php</a>.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            const statusMeta = {
+                menunggu_konfirmasi: { label: 'Menunggu Konfirmasi', cls: 'bg-rose-100 text-rose-700 border-rose-200' },
+                diproses: { label: 'Sedang Diproses', cls: 'bg-amber-100 text-amber-800 border-amber-300' },
+                siap_diambil: { label: 'Siap Diambil di Toko', cls: 'bg-sky-100 text-sky-800 border-sky-200' },
+                dikirim: { label: 'Sedang Dikirim', cls: 'bg-indigo-100 text-indigo-800 border-indigo-200' },
+                selesai: { label: 'Selesai & Terjurnal', cls: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+                dibatalkan: { label: 'Dibatalkan', cls: 'bg-slate-200 text-slate-600 border-slate-300' }
+            };
+
+            container.innerHTML = '';
+            filtered.forEach(o => {
+                const st = statusMeta[o.status_pesanan] || statusMeta.menunggu_konfirmasi;
+                const isKirim = o.metode_pengambilan === 'kirim_alamat';
+                const modeBadge = isKirim
+                    ? `<span class="px-2 py-0.5 text-[10px] rounded-full bg-slate-900 text-amber-400 font-bold">🚚 Kirim ke Alamat</span>`
+                    : `<span class="px-2 py-0.5 text-[10px] rounded-full bg-slate-100 text-slate-700 border border-slate-200 font-bold">🏪 Ambil di Toko</span>`;
+
+                const waDigits = formatWaNumber(o.no_hp_pembeli);
+                const waText = encodeURIComponent(`Halo ${o.pelanggan}, kami dari Toko Bangunan BuildTrust mengonfirmasi pesanan online Anda *#${o.nota_no}* senilai *${formatRupiah(o.total)}*.`);
+                const waBtn = waDigits
+                    ? `<a href="https://wa.me/${waDigits}?text=${waText}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold transition-all">
+                            <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> Chat WA (${o.no_hp_pembeli})
+                       </a>`
+                    : `<span class="text-slate-400 text-[11px]">No HP: -</span>`;
+
+                const itemRows = (o.items || []).map(it => `
+                    <tr class="border-t border-slate-100 text-xs">
+                        <td class="py-1.5 pr-2 font-semibold text-slate-800">${it.nama}</td>
+                        <td class="py-1.5 px-2 text-center font-bold text-slate-700">${formatQty(it.qty)} ${it.satuan}</td>
+                        <td class="py-1.5 px-2 text-right text-slate-600">${formatRupiah(it.harga)}</td>
+                        <td class="py-1.5 pl-2 text-right font-bold text-slate-900">${formatRupiah(Math.round(it.harga * it.qty))}</td>
+                    </tr>
+                `).join('');
+
+                // Tombol transisi status real-time
+                let actionControls = '';
+                if (!['selesai', 'dibatalkan'].includes(o.status_pesanan)) {
+                    const nextStepBtn = o.status_pesanan === 'menunggu_konfirmasi'
+                        ? `<button onclick="updateOnlineOrderStatus(${o.id}, 'diproses')" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-extrabold transition-all">✓ Konfirmasi &amp; Proses</button>`
+                        : (o.status_pesanan === 'diproses'
+                            ? (isKirim
+                                ? `<button onclick="updateOnlineOrderStatus(${o.id}, 'dikirim')" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all">🚚 Tandai Dikirim</button>`
+                                : `<button onclick="updateOnlineOrderStatus(${o.id}, 'siap_diambil')" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold transition-all">📦 Tandai Siap Diambil</button>`)
+                            : '');
+
+                    actionControls = `
+                        <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
+                            ${nextStepBtn}
+                            <button onclick="updateOnlineOrderStatus(${o.id}, 'selesai')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all">✔ Selesai (Catat Jurnal)</button>
+                            <select onchange="if(this.value){ updateOnlineOrderStatus(${o.id}, this.value); this.value=''; }" class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-amber-500">
+                                <option value="">Ubah Status Lain...</option>
+                                <option value="menunggu_konfirmasi">Menunggu Konfirmasi</option>
+                                <option value="diproses">Diproses</option>
+                                <option value="siap_diambil">Siap Diambil</option>
+                                <option value="dikirim">Dikirim</option>
+                                <option value="selesai">Selesai</option>
+                                <option value="dibatalkan">Batalkan Pesanan</option>
+                            </select>
+                            <button onclick="openSuratJalanModal(${o.id})" class="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all">🖨 Surat Jalan</button>
+                            <button onclick="updateOnlineOrderStatus(${o.id}, 'dibatalkan')" class="ml-auto px-3 py-2 border border-rose-200 text-rose-600 hover:bg-rose-50 rounded-xl text-xs font-bold transition-all">Batalkan</button>
+                        </div>
+                    `;
+                } else {
+                    actionControls = `
+                        <div class="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
+                            <span class="text-slate-400 italic">${o.status_pesanan === 'selesai' ? 'Pesanan tuntas & otomatis tercatat di Jurnal Umum.' : 'Pesanan dibatalkan & stok telah dikembalikan.'}</span>
+                            ${o.status_pesanan === 'selesai' ? `<button onclick="openSuratJalanModal(${o.id})" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold">🖨 Surat Jalan</button>` : ''}
+                        </div>
+                    `;
+                }
+
+                container.innerHTML += `
+                    <div class="border ${o.status_pesanan === 'menunggu_konfirmasi' ? 'border-rose-300 bg-rose-50/20' : 'border-slate-200 bg-white'} rounded-2xl p-5 shadow-2xs space-y-3">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
+                            <div class="space-y-1">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="font-mono font-extrabold text-sm text-slate-900">${o.nota_no}</span>
+                                    <span class="px-2.5 py-0.5 text-[10px] rounded-full border font-extrabold uppercase ${st.cls}">${st.label}</span>
+                                    ${modeBadge}
+                                    <span class="text-[11px] text-slate-400">&bull; ${o.tanggal}</span>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2 text-xs text-slate-700 pt-0.5">
+                                    <span>Pembeli: <strong class="text-slate-900">${o.pelanggan}</strong></span>
+                                    ${waBtn}
+                                    <span class="px-2 py-0.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-md text-[10px] font-bold">${o.metode_pembayaran}</span>
+                                </div>
+                                ${isKirim && o.alamat_pengiriman ? `<div class="text-xs text-slate-600"><strong class="text-slate-800">Alamat Kirim:</strong> ${o.alamat_pengiriman}</div>` : ''}
+                                ${o.catatan_pembeli ? `<div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg inline-block">Catatan: ${o.catatan_pembeli}</div>` : ''}
+                            </div>
+                            <div class="md:text-right shrink-0">
+                                <div class="text-[10px] text-slate-400 font-semibold uppercase">Total (+PPN 11%)</div>
+                                <div class="text-lg font-black text-amber-600">${formatRupiah(o.total)}</div>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto bg-slate-50 rounded-xl p-3 border border-slate-100">
+                            <table class="w-full text-left">
+                                <thead>
+                                    <tr class="text-[10px] uppercase text-slate-400 font-bold">
+                                        <th class="pb-1">Material</th>
+                                        <th class="pb-1 text-center">Qty</th>
+                                        <th class="pb-1 text-right">Harga</th>
+                                        <th class="pb-1 text-right">Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${itemRows}</tbody>
+                            </table>
+                        </div>
+
+                        ${actionControls}
+                    </div>
+                `;
+            });
+            lucide.createIcons();
+        }
+
+        function updateOnlineOrderStatus(txId, newStatus) {
+            if (newStatus === 'dibatalkan') {
+                if (!confirm('Yakin ingin membatalkan pesanan online ini? Stok material yang direservasi akan otomatis dikembalikan ke gudang.')) {
+                    return;
+                }
+            } else if (newStatus === 'selesai') {
+                if (!confirm('Tandai pesanan ini SELESAI? Pembayaran akan dianggap lunas dan Jurnal Penjualan & HPP akan otomatis tercatat.')) {
+                    return;
+                }
+            }
+
+            fetch('api.php?action=update_order_status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    transaction_id: txId,
+                    status_pesanan: newStatus
+                })
+            })
+            .then(res => res.json())
+            .then(res => {
+                if (res.status === 'success') {
+                    onlineOrders = res.orders || [];
+                    if (res.state) {
+                        products = res.state.products;
+                        jurnal = res.state.jurnal;
+                        systemLogs = res.state.logs;
+                        transactions = res.state.transactions || [];
+                        updateTitipanBadge();
+                    }
+                    updateOnlineBadge();
+                    renderOnlineOrders();
+                    updateFinancialKPIs();
+                    showDialogMessage("Status Diperbarui", res.message, "sukses");
+                } else {
+                    showDialogMessage("Gagal", res.message || "Gagal memperbarui status pesanan.", "error");
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                showDialogMessage("Error", "Gagal menghubungi server.", "error");
             });
         }
     </script>

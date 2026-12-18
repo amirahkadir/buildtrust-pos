@@ -456,6 +456,7 @@ CREATE TABLE `products` (
   `min_stok` decimal(10,2) NOT NULL DEFAULT 0.00,
   `konversi` varchar(100) DEFAULT NULL,
   `pilihan_warna` text DEFAULT NULL,
+  `gambar` varchar(255) DEFAULT NULL,
   `barcode_number` varchar(100) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
@@ -556,9 +557,15 @@ CREATE TABLE `transactions` (
   `id` int(11) NOT NULL,
   `shift_id` int(11) DEFAULT NULL,
   `user_id` int(11) DEFAULT NULL,
+  `jenis_order` enum('offline_pos','online_customer') NOT NULL DEFAULT 'offline_pos',
   `nota_no` varchar(50) NOT NULL,
   `pelanggan` varchar(100) NOT NULL,
+  `nama_pembeli` varchar(100) DEFAULT NULL,
+  `no_hp_pembeli` varchar(30) DEFAULT NULL,
+  `no_hp` varchar(25) DEFAULT NULL,
   `alamat_pengiriman` text DEFAULT NULL,
+  `alamat_kirim` text DEFAULT NULL,
+  `metode_pengambilan` enum('ambil_toko','kirim_alamat') NOT NULL DEFAULT 'ambil_toko',
   `metode_pembayaran` varchar(50) NOT NULL,
   `subtotal` int(11) NOT NULL,
   `diskon_nota` decimal(15,2) NOT NULL DEFAULT 0.00,
@@ -568,6 +575,8 @@ CREATE TABLE `transactions` (
   `kembalian` int(11) NOT NULL,
   `status_transaksi` enum('selesai','void','retur') NOT NULL DEFAULT 'selesai',
   `status_pengiriman` enum('selesai','sebagian','titip') NOT NULL DEFAULT 'selesai',
+  `status_pesanan` enum('menunggu_konfirmasi','diproses','siap_diambil','dikirim','selesai','dibatalkan') NOT NULL DEFAULT 'selesai',
+  `catatan_pembeli` text DEFAULT NULL,
   `catatan_void` text DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -763,7 +772,9 @@ ALTER TABLE `transactions`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `nota_no` (`nota_no`),
   ADD KEY `shift_id` (`shift_id`),
-  ADD KEY `user_id` (`user_id`);
+  ADD KEY `user_id` (`user_id`),
+  ADD KEY `jenis_order` (`jenis_order`),
+  ADD KEY `status_pesanan` (`status_pesanan`);
 
 --
 -- Indexes for table `transaction_items`
