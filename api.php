@@ -2,6 +2,7 @@
 session_start();
 
 require_once 'db.php';
+require_once 'midtrans_config.php';
 header('Content-Type: application/json');
 
 // Parsing input request body (jika JSON)
@@ -261,6 +262,9 @@ function getGlobalState($pdo) {
                 $t['status_transaksi'] = $t['status_transaksi'] ?? 'selesai';
                 $t['status_pengiriman'] = $t['status_pengiriman'] ?? 'selesai';
                 $t['status_pesanan'] = $t['status_pesanan'] ?? 'selesai';
+                $t['payment_status'] = $t['payment_status'] ?? 'paid';
+                $t['snap_token'] = $t['snap_token'] ?? null;
+                $t['midtrans_transaction_id'] = $t['midtrans_transaction_id'] ?? null;
                 $t['catatan_pembeli'] = $t['catatan_pembeli'] ?? '';
                 $t['catatan_void'] = $t['catatan_void'] ?? null;
                 $t['kasir_nama'] = $t['kasir_nama'] ?? ($t['jenis_order'] === 'online_customer' ? 'Online Store' : 'Sistem');
@@ -452,11 +456,173 @@ function fetchOnlineOrders($pdo) {
         $o['alamat_pengiriman'] = !empty($o['alamat_pengiriman']) ? $o['alamat_pengiriman'] : ($o['alamat_kirim'] ?? '');
         $o['metode_pengambilan'] = $o['metode_pengambilan'] ?? 'ambil_toko';
         $o['status_pesanan'] = $o['status_pesanan'] ?? 'menunggu_konfirmasi';
+        $o['payment_status'] = $o['payment_status'] ?? 'unpaid';
+        $o['snap_token'] = $o['snap_token'] ?? null;
+        $o['midtrans_transaction_id'] = $o['midtrans_transaction_id'] ?? null;
         $o['catatan_pembeli'] = $o['catatan_pembeli'] ?? '';
         $o['tanggal'] = date('d/m/Y H:i', strtotime($o['created_at']));
         $o['items'] = $itemsMap[$tid] ?? [];
     }
     return $orders;
+}
+
+// Helper membangun payload Midtrans Snap yang aman untuk qty desimal & PPN 11%
+function buildMidtransSnapPayload($orderNo, $totalVal, $customerName, $customerPhone = '') {
+    $grossAmount = max(1, (int)round($totalVal));
+    $cleanName = trim((string)$customerName) ?: 'Pelanggan BuildTrust';
+    $cleanPhone = trim((string)$customerPhone) ?: '081234567890';
+    $itemName = mb_substr("Belanja BuildTrust #{$orderNo}", 0, 50, 'UTF-8');
+
+    return [
+        'transaction_details' => [
+            'order_id' => $orderNo,
+            'gross_amount' => $grossAmount
+        ],
+        'item_details' => [
+            [
+                'id' => $orderNo,
+                'price' => $grossAmount,
+                'quantity' => 1,
+                'name' => $itemName
+            ]
+        ],
+        'customer_details' => [
+            'first_name' => mb_substr($cleanName, 0, 50, 'UTF-8'),
+            'phone' => $cleanPhone
+        ]
+    ];
+}
+
+// Helper sinkronisasi status Midtrans ke tabel transactions, products, dan jurnal double-entry
+function applyMidtransPaymentStatus($pdo, $tx, $midStatus, $midTxId = null, $fraudStatus = 'accept') {
+    $txId = (int)$tx['id'];
+    $notaNo = $tx['nota_no'];
+    $curPayStatus = $tx['payment_status'] ?? 'pending';
+    $newPayStatus = $curPayStatus;
+
+    $isSettled = ($midStatus === 'settlement') || ($midStatus === 'capture' && $fraudStatus === 'accept');
+    $isFailedOrExpired = in_array($midStatus, ['expire', 'cancel', 'deny'], true);
+
+    if ($isSettled) {
+        $newPayStatus = 'paid';
+        $newStatusPesanan = $tx['status_pesanan'] ?? 'selesai';
+        if (($tx['jenis_order'] ?? 'offline_pos') === 'online_customer' && $newStatusPesanan === 'menunggu_konfirmasi') {
+            $newStatusPesanan = 'diproses';
+        }
+
+        $stmtUpd = $pdo->prepare("
+            UPDATE transactions
+            SET payment_status = 'paid',
+                midtrans_transaction_id = COALESCE(?, midtrans_transaction_id),
+                bayar = total,
+                status_pesanan = ?
+            WHERE id = ?
+        ");
+        $stmtUpd->execute([$midTxId, $newStatusPesanan, $txId]);
+
+        // Catat Jurnal Double-Entry jika belum pernah dicatat untuk transaksi ini
+        $stmtCheckJrn = $pdo->prepare("SELECT COUNT(*) FROM jurnal WHERE transaction_id = ?");
+        $stmtCheckJrn->execute([$txId]);
+        if ((int)$stmtCheckJrn->fetchColumn() === 0) {
+            $dateStr = date('Y-m-d');
+            $jrnId1 = "JRN-" . rand(1000, 9999);
+            $jrnId2 = "JRN-" . rand(1000, 9999);
+            $totalVal = (int)$tx['total'];
+
+            $stmtDiscSum = $pdo->prepare("SELECT COALESCE(SUM(diskon_item), 0) FROM transaction_items WHERE transaction_id = ?");
+            $stmtDiscSum->execute([$txId]);
+            $totalDiskonAll = (int)round((float)$stmtDiscSum->fetchColumn() + (float)($tx['diskon_nota'] ?? 0));
+
+            $stmtJrn = $pdo->prepare("INSERT INTO jurnal (jurnal_no, transaction_id, tanggal, ref, akun, d, k, `desc`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+            $sourceLabel = ($tx['jenis_order'] ?? 'offline_pos') === 'online_customer' ? 'Penjualan Online QRIS' : 'Penjualan Kasir QRIS';
+            $descSales = "{$sourceLabel} Midtrans [Pelanggan: {$tx['pelanggan']}] - #{$notaNo}";
+
+            $stmtJrn->execute([$jrnId1, $txId, $dateStr, '111', 'Kas Toko', $totalVal, 0, $descSales]);
+            if ($totalDiskonAll > 0) {
+                $stmtJrn->execute([$jrnId1, $txId, $dateStr, '412', 'Potongan / Diskon Penjualan', $totalDiskonAll, 0, "Diskon Item & Nota - #{$notaNo}"]);
+                $stmtJrn->execute([$jrnId1, $txId, $dateStr, '411', 'Pendapatan Penjualan', 0, $totalVal + $totalDiskonAll, $descSales]);
+            } else {
+                $stmtJrn->execute([$jrnId1, $txId, $dateStr, '411', 'Pendapatan Penjualan', 0, $totalVal, $descSales]);
+            }
+
+            // Hitung HPP Aktual berdasarkan products.harga_modal & konversi satuan
+            $stmtItems = $pdo->prepare("
+                SELECT ti.qty, ti.satuan, p.satuan AS satuan_utama, p.konversi, COALESCE(p.harga_modal, 0) AS harga_modal
+                FROM transaction_items ti
+                LEFT JOIN products p ON p.id = ti.product_id
+                WHERE ti.transaction_id = ?
+            ");
+            $stmtItems->execute([$txId]);
+            $totalHppFloat = 0.0;
+            foreach ($stmtItems->fetchAll(PDO::FETCH_ASSOC) as $itRow) {
+                $conv = parseConversionFactor(['satuan' => $itRow['satuan_utama'] ?? $itRow['satuan'], 'konversi' => $itRow['konversi'] ?? ''], $itRow['satuan']);
+                $totalHppFloat += ((float)$itRow['harga_modal']) * ((float)$itRow['qty'] / $conv);
+            }
+            $totalHpp = (int)round($totalHppFloat);
+            if ($totalHpp > 0) {
+                $descHpp = "Pelepasan HPP Material (QRIS Midtrans) - #{$notaNo}";
+                $stmtJrn->execute([$jrnId2, $txId, $dateStr, '511', 'HPP (Beban Pokok Penjualan)', $totalHpp, 0, $descHpp]);
+                $stmtJrn->execute([$jrnId2, $txId, $dateStr, '113', 'Persediaan Barang', 0, $totalHpp, $descHpp]);
+            }
+
+            $actor = $_SESSION['nama'] ?? 'Midtrans Gateway';
+            $stmtLog = $pdo->prepare("INSERT INTO activity_logs (user, aksi, tipe) VALUES (?, ?, ?)");
+            $stmtLog->execute([
+                $actor,
+                "Pembayaran QRIS Midtrans LUNAS untuk #{$notaNo} senilai " . formatRupiah($totalVal) . " (Jurnal Penjualan & HPP otomatis tercatat)",
+                'sukses'
+            ]);
+        }
+    } elseif ($isFailedOrExpired) {
+        $newPayStatus = ($midStatus === 'expire') ? 'expired' : 'failed';
+
+        // Kembalikan stok jika transaksi belum di-void/dibatalkan sebelumnya
+        if (($tx['status_transaksi'] ?? 'selesai') === 'selesai') {
+            $stmtItems = $pdo->prepare("SELECT * FROM transaction_items WHERE transaction_id = ?");
+            $stmtItems->execute([$txId]);
+            $stmtProdLock = $pdo->prepare("SELECT * FROM products WHERE id = ? FOR UPDATE");
+            $stmtRestore = $pdo->prepare("UPDATE products SET stok = ROUND(stok + ?, 2) WHERE id = ?");
+
+            foreach ($stmtItems->fetchAll(PDO::FETCH_ASSOC) as $it) {
+                $stmtProdLock->execute([(int)$it['product_id']]);
+                $prod = $stmtProdLock->fetch();
+                if ($prod) {
+                    $conv = parseConversionFactor($prod, $it['satuan']);
+                    $qtyBack = max(0.01, round((float)$it['qty'] / $conv, 2));
+                    $stmtRestore->execute([$qtyBack, (int)$prod['id']]);
+                }
+            }
+
+            $stmtUpd = $pdo->prepare("
+                UPDATE transactions
+                SET payment_status = ?,
+                    midtrans_transaction_id = COALESCE(?, midtrans_transaction_id),
+                    status_transaksi = 'void',
+                    status_pesanan = 'dibatalkan',
+                    catatan_void = ?
+                WHERE id = ?
+            ");
+            $stmtUpd->execute([$newPayStatus, $midTxId, "Pembayaran QRIS Midtrans {$midStatus}", $txId]);
+
+            $stmtLog = $pdo->prepare("INSERT INTO activity_logs (user, aksi, tipe) VALUES (?, ?, ?)");
+            $stmtLog->execute([
+                'Midtrans Gateway',
+                "Pembayaran QRIS Midtrans untuk #{$notaNo} berstatus {$midStatus} — stok material otomatis dikembalikan",
+                'warning'
+            ]);
+        } else {
+            $stmtUpd = $pdo->prepare("UPDATE transactions SET payment_status = ?, midtrans_transaction_id = COALESCE(?, midtrans_transaction_id) WHERE id = ?");
+            $stmtUpd->execute([$newPayStatus, $midTxId, $txId]);
+        }
+    } else {
+        $newPayStatus = 'pending';
+        if ($midTxId) {
+            $stmtUpd = $pdo->prepare("UPDATE transactions SET midtrans_transaction_id = COALESCE(?, midtrans_transaction_id) WHERE id = ?");
+            $stmtUpd->execute([$midTxId, $txId]);
+        }
+    }
+
+    return $newPayStatus;
 }
 
 try {
@@ -468,7 +634,9 @@ try {
         'register',
         'get_public_products',
         'create_online_order',
-        'track_online_order'
+        'track_online_order',
+        'check_midtrans_status',
+        'midtrans_notification'
     ];
     if (!in_array($action, $publicActions)) {
         if (!isset($_SESSION['user_id'])) {
@@ -1227,11 +1395,25 @@ try {
             $kembalianVal = ($metode === 'Tunai') ? ($bayarVal - $totalVal) : 0;
             $txNo = "TX-" . rand(100000, 999999);
             $dateStr = date('Y-m-d');
+            $isQrisMidtrans = (stripos($metode, 'qris') !== false || stripos($metode, 'midtrans') !== false);
+
+            // Jika metode pembayaran adalah QRIS Midtrans, buat Snap Token ke Midtrans Sandbox sebelum commit
+            $snapToken = null;
+            $snapRedirectUrl = null;
+            $paymentStatusInit = $isQrisMidtrans ? 'pending' : 'paid';
+            $bayarToSave = $isQrisMidtrans ? 0 : (($metode === 'Tunai') ? $bayarVal : $totalVal);
+
+            if ($isQrisMidtrans) {
+                $snapPayload = buildMidtransSnapPayload($txNo, $totalVal, $pelanggan, '');
+                $snapRes = midtransCreateSnapTransaction($snapPayload);
+                $snapToken = $snapRes['snap_token'];
+                $snapRedirectUrl = $snapRes['redirect_url'];
+            }
 
             // 2. Simpan Transaksi Utama
             $stmtTx = $pdo->prepare("
-                INSERT INTO transactions (shift_id, user_id, nota_no, pelanggan, alamat_pengiriman, metode_pembayaran, subtotal, diskon_nota, tax, total, bayar, kembalian, status_transaksi, status_pengiriman)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'selesai', ?)
+                INSERT INTO transactions (shift_id, user_id, nota_no, pelanggan, alamat_pengiriman, metode_pembayaran, subtotal, diskon_nota, tax, total, bayar, kembalian, status_transaksi, status_pengiriman, payment_status, snap_token)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'selesai', ?, ?, ?)
             ");
             $stmtTx->execute([
                 $activeShiftId,
@@ -1244,9 +1426,11 @@ try {
                 $diskonNotaInt,
                 $tax,
                 $totalVal,
-                $bayarVal,
+                $bayarToSave,
                 $kembalianVal,
-                $statusPengiriman
+                $statusPengiriman,
+                $paymentStatusInit,
+                $snapToken
             ]);
             $txId = $pdo->lastInsertId();
 
@@ -1297,28 +1481,32 @@ try {
             }
 
             // 4. Jurnal Pembukuan Akuntansi (Double-Entry Seimbang)
-            $jrnId1 = "JRN-" . rand(1000, 9999);
-            $jrnId2 = "JRN-" . rand(1000, 9999);
-            $stmtJrn = $pdo->prepare("INSERT INTO jurnal (jurnal_no, transaction_id, tanggal, ref, akun, d, k, `desc`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-
+            // Untuk QRIS Midtrans, jurnal dicatat otomatis setelah status settlement/capture terverifikasi
             $totalDiskonAll = $totalDiskonItem + $diskonNotaInt;
-            $descJurnalSales = "Penjualan Kasir [Pelanggan: {$pelanggan}, Metode: {$metode}] - Nota #{$txNo}";
-
-            // Jurnal 1: Kas (Debit) + Potongan Penjualan jika ada (Debit) = Pendapatan Penjualan (Kredit)
-            $stmtJrn->execute([$jrnId1, $txId, $dateStr, '111', 'Kas Toko', $totalVal, 0, $descJurnalSales]);
-            if ($totalDiskonAll > 0) {
-                $stmtJrn->execute([$jrnId1, $txId, $dateStr, '412', 'Potongan / Diskon Penjualan', $totalDiskonAll, 0, "Diskon Item & Nota - Nota #{$txNo}"]);
-                $stmtJrn->execute([$jrnId1, $txId, $dateStr, '411', 'Pendapatan Penjualan', 0, $totalVal + $totalDiskonAll, $descJurnalSales]);
-            } else {
-                $stmtJrn->execute([$jrnId1, $txId, $dateStr, '411', 'Pendapatan Penjualan', 0, $totalVal, $descJurnalSales]);
-            }
-
-            // Jurnal 2: HPP (Debit 511), Persediaan Barang (Kredit 113) berdasarkan harga_modal aktual
             $totalHpp = (int)round($totalHppFloat);
-            if ($totalHpp > 0) {
-                $descJurnalHpp = "Pelepasan HPP Material (Harga Modal Aktual) - Nota #{$txNo}";
-                $stmtJrn->execute([$jrnId2, $txId, $dateStr, '511', 'HPP (Beban Pokok Penjualan)', $totalHpp, 0, $descJurnalHpp]);
-                $stmtJrn->execute([$jrnId2, $txId, $dateStr, '113', 'Persediaan Barang', 0, $totalHpp, $descJurnalHpp]);
+
+            if (!$isQrisMidtrans) {
+                $jrnId1 = "JRN-" . rand(1000, 9999);
+                $jrnId2 = "JRN-" . rand(1000, 9999);
+                $stmtJrn = $pdo->prepare("INSERT INTO jurnal (jurnal_no, transaction_id, tanggal, ref, akun, d, k, `desc`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+
+                $descJurnalSales = "Penjualan Kasir [Pelanggan: {$pelanggan}, Metode: {$metode}] - Nota #{$txNo}";
+
+                // Jurnal 1: Kas (Debit) + Potongan Penjualan jika ada (Debit) = Pendapatan Penjualan (Kredit)
+                $stmtJrn->execute([$jrnId1, $txId, $dateStr, '111', 'Kas Toko', $totalVal, 0, $descJurnalSales]);
+                if ($totalDiskonAll > 0) {
+                    $stmtJrn->execute([$jrnId1, $txId, $dateStr, '412', 'Potongan / Diskon Penjualan', $totalDiskonAll, 0, "Diskon Item & Nota - Nota #{$txNo}"]);
+                    $stmtJrn->execute([$jrnId1, $txId, $dateStr, '411', 'Pendapatan Penjualan', 0, $totalVal + $totalDiskonAll, $descJurnalSales]);
+                } else {
+                    $stmtJrn->execute([$jrnId1, $txId, $dateStr, '411', 'Pendapatan Penjualan', 0, $totalVal, $descJurnalSales]);
+                }
+
+                // Jurnal 2: HPP (Debit 511), Persediaan Barang (Kredit 113) berdasarkan harga_modal aktual
+                if ($totalHpp > 0) {
+                    $descJurnalHpp = "Pelepasan HPP Material (Harga Modal Aktual) - Nota #{$txNo}";
+                    $stmtJrn->execute([$jrnId2, $txId, $dateStr, '511', 'HPP (Beban Pokok Penjualan)', $totalHpp, 0, $descJurnalHpp]);
+                    $stmtJrn->execute([$jrnId2, $txId, $dateStr, '113', 'Persediaan Barang', 0, $totalHpp, $descJurnalHpp]);
+                }
             }
 
             // Perbarui kas_akhir_sistem pada shift aktif
@@ -1328,7 +1516,8 @@ try {
             $stmtLog = $pdo->prepare("INSERT INTO activity_logs (user, aksi, tipe) VALUES (?, ?, ?)");
             $diskonInfo = $totalDiskonAll > 0 ? (", Diskon: " . formatRupiah($totalDiskonAll)) : "";
             $titipInfo = $statusPengiriman !== 'selesai' ? (", Mode: Titip Material [" . strtoupper($statusPengiriman) . "]") : "";
-            $stmtLog->execute([$_SESSION['nama'], "Sukses Transaksi #{$txNo} senilai " . formatRupiah($totalVal) . " (HPP: " . formatRupiah($totalHpp) . "{$diskonInfo}{$titipInfo}, Pelanggan: {$pelanggan})", 'sukses']);
+            $qrisLogNote = $isQrisMidtrans ? " [Menunggu Pembayaran QRIS Midtrans]" : "";
+            $stmtLog->execute([$_SESSION['nama'], "Sukses Transaksi #{$txNo} senilai " . formatRupiah($totalVal) . " (HPP: " . formatRupiah($totalHpp) . "{$diskonInfo}{$titipInfo}, Pelanggan: {$pelanggan}){$qrisLogNote}", $isQrisMidtrans ? 'info' : 'sukses']);
 
             // Cek jika ada produk yang stoknya habis/menyentuh limit untuk auto-warning
             foreach ($remainingStock as $prodId => $newStok) {
@@ -1352,11 +1541,14 @@ try {
                 'total_diskon_item' => $totalDiskonItem,
                 'tax' => $tax,
                 'total' => $totalVal,
-                'bayar' => ($metode === 'Tunai') ? $bayarVal : $totalVal,
+                'bayar' => $bayarToSave,
                 'kembalian' => $kembalianVal,
                 'pelanggan' => $pelanggan,
                 'alamat_pengiriman' => $alamatPengiriman,
                 'metode' => $metode,
+                'payment_status' => $paymentStatusInit,
+                'snap_token' => $snapToken,
+                'redirect_url' => $snapRedirectUrl,
                 'status_transaksi' => 'selesai',
                 'status_pengiriman' => $statusPengiriman,
                 'tanggal' => date('d/m/Y H:i'),
@@ -1377,9 +1569,14 @@ try {
 
             echo json_encode([
                 'status' => 'success',
-                'message' => $statusPengiriman === 'selesai'
-                    ? 'Transaksi berhasil diproses!'
-                    : 'Transaksi Titip Material berhasil dicatat! Sisa barang dapat diambil bertahap di menu Titip Material.',
+                'message' => $isQrisMidtrans
+                    ? 'Silakan selesaikan pembayaran QRIS Midtrans pada popup.'
+                    : ($statusPengiriman === 'selesai'
+                        ? 'Transaksi berhasil diproses!'
+                        : 'Transaksi Titip Material berhasil dicatat! Sisa barang dapat diambil bertahap di menu Titip Material.'),
+                'snap_token' => $snapToken,
+                'redirect_url' => $snapRedirectUrl,
+                'payment_status' => $paymentStatusInit,
                 'nota' => $notaData,
                 'state' => getGlobalState($pdo)
             ]);
@@ -2369,18 +2566,30 @@ try {
             $tax = (int)round($subtotal * 0.11);
             $totalVal = $subtotal + $tax;
             $orderNo = "ORD-" . date('ymd') . "-" . rand(1000, 9999);
+            $isQrisMidtrans = (stripos($metodePembayaran, 'qris') !== false || stripos($metodePembayaran, 'midtrans') !== false);
+
+            $snapToken = null;
+            $snapRedirectUrl = null;
+            $paymentStatusInit = $isQrisMidtrans ? 'pending' : 'unpaid';
+
+            if ($isQrisMidtrans) {
+                $snapPayload = buildMidtransSnapPayload($orderNo, $totalVal, $namaPembeli, $noHp);
+                $snapRes = midtransCreateSnapTransaction($snapPayload);
+                $snapToken = $snapRes['snap_token'];
+                $snapRedirectUrl = $snapRes['redirect_url'];
+            }
 
             $stmtInsTx = $pdo->prepare("
                 INSERT INTO transactions (
                     shift_id, user_id, jenis_order, nota_no, pelanggan, nama_pembeli, no_hp_pembeli, no_hp,
                     alamat_pengiriman, alamat_kirim, metode_pengambilan, metode_pembayaran,
                     subtotal, diskon_nota, tax, total, bayar, kembalian,
-                    status_transaksi, status_pengiriman, status_pesanan, catatan_pembeli
+                    status_transaksi, status_pengiriman, status_pesanan, payment_status, snap_token, catatan_pembeli
                 ) VALUES (
                     NULL, NULL, 'online_customer', ?, ?, ?, ?, ?,
                     ?, ?, ?, ?,
                     ?, 0.00, ?, ?, 0, 0,
-                    'selesai', 'titip', 'menunggu_konfirmasi', ?
+                    'selesai', 'titip', 'menunggu_konfirmasi', ?, ?, ?
                 )
             ");
             $alamatDb = !empty($alamat) ? $alamat : null;
@@ -2397,6 +2606,8 @@ try {
                 $subtotal,
                 $tax,
                 $totalVal,
+                $paymentStatusInit,
+                $snapToken,
                 !empty($catatanPembeli) ? $catatanPembeli : null
             ]);
             $txId = (int)$pdo->lastInsertId();
@@ -2428,7 +2639,11 @@ try {
 
             echo json_encode([
                 'status' => 'success',
-                'message' => "Pesanan #{$orderNo} berhasil dibuat! Tim toko kami akan segera mengonfirmasi pesanan Anda.",
+                'message' => $isQrisMidtrans
+                    ? "Pesanan #{$orderNo} berhasil dibuat! Silakan selesaikan pembayaran QRIS Midtrans."
+                    : "Pesanan #{$orderNo} berhasil dibuat! Tim toko kami akan segera mengonfirmasi pesanan Anda.",
+                'snap_token' => $snapToken,
+                'redirect_url' => $snapRedirectUrl,
                 'order' => [
                     'id' => $txId,
                     'nota_no' => $orderNo,
@@ -2442,6 +2657,9 @@ try {
                     'tax' => $tax,
                     'total' => $totalVal,
                     'status_pesanan' => 'menunggu_konfirmasi',
+                    'payment_status' => $paymentStatusInit,
+                    'snap_token' => $snapToken,
+                    'redirect_url' => $snapRedirectUrl,
                     'tanggal' => date('d/m/Y H:i'),
                     'items' => $itemsToProcess
                 ]
@@ -2525,6 +2743,8 @@ try {
                     'tax' => (int)$m['tax'],
                     'total' => (int)$m['total'],
                     'status_pesanan' => $m['status_pesanan'] ?? 'menunggu_konfirmasi',
+                    'payment_status' => $m['payment_status'] ?? 'unpaid',
+                    'snap_token' => $m['snap_token'] ?? null,
                     'tanggal' => date('d/m/Y H:i', strtotime($m['created_at'])),
                     'items' => $itemsMap[$tid] ?? []
                 ];
@@ -2665,6 +2885,91 @@ try {
                 'message' => "Status Pesanan #{$tx['nota_no']} berhasil diubah menjadi " . strtoupper(str_replace('_', ' ', $newStatus)) . "!",
                 'orders' => fetchOnlineOrders($pdo),
                 'state' => getGlobalState($pdo)
+            ]);
+            break;
+
+        // =========================================================================
+        // TAHAP 7: VERIFIKASI STATUS & WEBHOOK PEMBAYARAN QRIS MIDTRANS SANDBOX
+        // =========================================================================
+        case 'check_midtrans_status':
+            $orderId = trim($_GET['order_id'] ?? $input['order_id'] ?? '');
+            if (empty($orderId)) {
+                throw new Exception('Nomor Order / Nota (order_id) wajib diisi untuk mengecek status Midtrans.');
+            }
+
+            $pdo->beginTransaction();
+            $stmtTx = $pdo->prepare("SELECT * FROM transactions WHERE nota_no = ? FOR UPDATE");
+            $stmtTx->execute([$orderId]);
+            $tx = $stmtTx->fetch();
+
+            if (!$tx) {
+                throw new Exception("Transaksi #{$orderId} tidak ditemukan.");
+            }
+
+            $midRes = midtransCheckTransactionStatus($orderId);
+            $midStatus = $midRes['transaction_status'] ?? 'pending';
+            $midTxId = $midRes['transaction_id'] ?? null;
+            $fraudStatus = $midRes['fraud_status'] ?? 'accept';
+
+            $newPayStatus = applyMidtransPaymentStatus($pdo, $tx, $midStatus, $midTxId, $fraudStatus);
+            $pdo->commit();
+
+            $stmtFresh = $pdo->prepare("SELECT status_pesanan, payment_status FROM transactions WHERE id = ?");
+            $stmtFresh->execute([(int)$tx['id']]);
+            $fresh = $stmtFresh->fetch();
+
+            $resp = [
+                'status' => 'success',
+                'order_id' => $orderId,
+                'midtrans_status' => $midStatus,
+                'payment_status' => $fresh['payment_status'] ?? $newPayStatus,
+                'status_pesanan' => $fresh['status_pesanan'] ?? ($tx['status_pesanan'] ?? 'selesai'),
+                'message' => $newPayStatus === 'paid'
+                    ? "Pembayaran QRIS #{$orderId} LUNAS terverifikasi Midtrans!"
+                    : ($newPayStatus === 'pending'
+                        ? "Pembayaran QRIS #{$orderId} masih menunggu penyelesaian di Midtrans ({$midStatus})."
+                        : "Pembayaran QRIS #{$orderId} berstatus {$midStatus}.")
+            ];
+
+            if (isset($_SESSION['user_id'])) {
+                $resp['state'] = getGlobalState($pdo);
+            }
+
+            echo json_encode($resp);
+            break;
+
+        case 'midtrans_notification':
+            $rawNotif = json_decode(file_get_contents('php://input'), true);
+            if (!is_array($rawNotif) || empty($rawNotif['order_id'])) {
+                throw new Exception('Payload notifikasi Midtrans tidak valid.');
+            }
+
+            $orderId = (string)$rawNotif['order_id'];
+            $statusCode = (string)($rawNotif['status_code'] ?? '');
+            $grossAmount = (string)($rawNotif['gross_amount'] ?? '');
+            $sigKey = (string)($rawNotif['signature_key'] ?? '');
+            $midStatus = (string)($rawNotif['transaction_status'] ?? 'pending');
+            $midTxId = $rawNotif['transaction_id'] ?? null;
+            $fraudStatus = (string)($rawNotif['fraud_status'] ?? 'accept');
+
+            if (!midtransVerifySignature($orderId, $statusCode, $grossAmount, $sigKey)) {
+                http_response_code(403);
+                throw new Exception('Signature Midtrans tidak valid!');
+            }
+
+            $pdo->beginTransaction();
+            $stmtTx = $pdo->prepare("SELECT * FROM transactions WHERE nota_no = ? FOR UPDATE");
+            $stmtTx->execute([$orderId]);
+            $tx = $stmtTx->fetch();
+
+            if ($tx) {
+                applyMidtransPaymentStatus($pdo, $tx, $midStatus, $midTxId, $fraudStatus);
+            }
+            $pdo->commit();
+
+            echo json_encode([
+                'status' => 'success',
+                'message' => 'Notifikasi Midtrans berhasil diproses.'
             ]);
             break;
 

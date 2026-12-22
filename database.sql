@@ -576,6 +576,9 @@ CREATE TABLE `transactions` (
   `status_transaksi` enum('selesai','void','retur') NOT NULL DEFAULT 'selesai',
   `status_pengiriman` enum('selesai','sebagian','titip') NOT NULL DEFAULT 'selesai',
   `status_pesanan` enum('menunggu_konfirmasi','diproses','siap_diambil','dikirim','selesai','dibatalkan') NOT NULL DEFAULT 'selesai',
+  `payment_status` enum('unpaid','pending','paid','expired','failed') NOT NULL DEFAULT 'paid',
+  `snap_token` varchar(255) DEFAULT NULL,
+  `midtrans_transaction_id` varchar(100) DEFAULT NULL,
   `catatan_pembeli` text DEFAULT NULL,
   `catatan_void` text DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()

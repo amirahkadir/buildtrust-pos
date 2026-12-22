@@ -1,3 +1,4 @@
+<?php require_once 'midtrans_config.php'; ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -11,6 +12,8 @@
   <!-- Bootstrap 5.3 CSS & Bootstrap Icons -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <!-- Midtrans Snap Sandbox JS -->
+  <script src="<?= htmlspecialchars(MIDTRANS_SNAP_JS_URL) ?>" data-client-key="<?= htmlspecialchars(MIDTRANS_CLIENT_KEY) ?>"></script>
 
   <style>
     :root {
@@ -449,8 +452,7 @@
             <label class="form-label small fw-bold mb-1">Metode Pembayaran <span class="text-danger">*</span></label>
             <select id="co-pembayaran" class="form-select form-select-sm rounded-3 fw-semibold">
               <option value="Bayar di Toko / COD">Bayar di Toko / COD (Tunai saat ambil / terima)</option>
-              <option value="QRIS
-              ">QRIS </option>
+              <option value="QRIS Midtrans">QRIS (Midtrans Sandbox — Bayar Online Instan)</option>
             </select>
           </div>
 
@@ -489,9 +491,19 @@
             </button>
           </div>
 
+          <div id="succ-pay-status-wrap" class="mb-3">
+            <span id="succ-pay-badge" class="badge bg-warning text-dark rounded-pill px-3 py-2">Menunggu Pembayaran</span>
+          </div>
+
           <div id="succ-order-detail" class="text-start bg-light rounded-3 p-3 small mb-3"></div>
 
           <div class="d-grid gap-2">
+            <button type="button" id="succ-pay-qris-btn" onclick="retryMidtransPayment()" class="btn btn-navy py-2.5 rounded-3 d-none">
+              <i class="bi bi-qr-code-scan text-amber me-1"></i> Bayar QRIS Midtrans Sekarang
+            </button>
+            <button type="button" id="succ-check-qris-btn" onclick="checkLastOrderMidtransStatus()" class="btn btn-outline-dark btn-sm py-2 rounded-3 fw-bold d-none">
+              <i class="bi bi-arrow-clockwise me-1"></i> Cek Status Pembayaran QRIS
+            </button>
             <button type="button" onclick="openTrackFromSuccess()" class="btn btn-amber py-2.5 rounded-3">
               <i class="bi bi-geo-alt-fill me-1"></i> Lacak Status Pesanan Ini
             </button>
@@ -549,6 +561,8 @@
     let selectedVariants = {};
     let storeCart = [];
     let lastCreatedOrderNo = '';
+    let lastCreatedOrderObj = null;
+    let lastSnapToken = null;
 
     try {
       const saved = localStorage.getItem('buildtrust_store_cart');
@@ -1002,6 +1016,8 @@
         if (data.status === 'success') {
           const ord = data.order;
           lastCreatedOrderNo = ord.nota_no;
+          lastCreatedOrderObj = ord;
+          lastSnapToken = data.snap_token || ord.snap_token || null;
 
           // Kosongkan keranjang & refresh stok katalog
           storeCart = [];
@@ -1016,33 +1032,12 @@
           const offInst = bootstrap.Offcanvas.getInstance(offEl);
           if (offInst) offInst.hide();
 
-          // Tampilkan modal sukses
-          document.getElementById('succ-order-no').innerText = ord.nota_no;
-          const modeTxt = ord.metode_pengambilan === 'kirim_alamat'
-            ? `Kirim ke Alamat (${ord.alamat_pengiriman})`
-            : 'Ambil Sendiri di Toko';
-          document.getElementById('succ-order-detail').innerHTML = `
-            <div class="d-flex justify-content-between mb-1"><span class="text-muted">Pemesan:</span><strong>${ord.pelanggan} (${ord.no_hp_pembeli})</strong></div>
-            <div class="d-flex justify-content-between mb-1"><span class="text-muted">Pengambilan:</span><strong class="text-end">${modeTxt}</strong></div>
-            <div class="d-flex justify-content-between mb-2"><span class="text-muted">Pembayaran:</span><strong>${ord.metode_pembayaran}</strong></div>
-            <div class="border-top pt-2 mb-2">
-              ${(ord.items || []).map(it => `
-                <div class="d-flex justify-content-between">
-                  <span>${it.nama} x ${formatQty(it.qty)} ${it.satuan}</span>
-                  <strong>${formatRupiah(it.subtotal_item)}</strong>
-                </div>
-              `).join('')}
-            </div>
-            <div class="d-flex justify-content-between border-top pt-2 fs-6">
-              <strong>Total (+PPN 11%):</strong>
-              <strong class="text-amber">${formatRupiah(ord.total)}</strong>
-            </div>
-          `;
-
-          const waText = encodeURIComponent(`Halo Toko Bangunan BuildTrust, saya baru saja membuat pesanan online dengan Nomor Order *${ord.nota_no}* atas nama *${ord.pelanggan}* senilai *${formatRupiah(ord.total)}*. Mohon konfirmasinya.`);
-          document.getElementById('succ-wa-link').href = `https://wa.me/6282398061620?text=${waText}`;
-
-          new bootstrap.Modal(document.getElementById('orderSuccessModal')).show();
+          // Jika pembayaran QRIS Midtrans, langsung buka popup Snap QRIS Sandbox
+          if (lastSnapToken && typeof window.snap !== 'undefined') {
+            openMidtransSnapPopup(lastSnapToken, ord);
+          } else {
+            showOrderSuccessModal(ord);
+          }
         } else {
           errBox.innerText = data.message || 'Gagal membuat pesanan.';
           errBox.classList.remove('d-none');
@@ -1055,6 +1050,144 @@
         btn.disabled = false;
         btn.innerHTML = '<i class="bi bi-send-check-fill me-1"></i> Kirim Pesanan Sekarang';
       }
+    }
+
+    function showOrderSuccessModal(ord) {
+      document.getElementById('succ-order-no').innerText = ord.nota_no;
+      const modeTxt = ord.metode_pengambilan === 'kirim_alamat'
+        ? `Kirim ke Alamat (${ord.alamat_pengiriman})`
+        : 'Ambil Sendiri di Toko';
+
+      const payBadge = document.getElementById('succ-pay-badge');
+      const payBtn = document.getElementById('succ-pay-qris-btn');
+      const chkBtn = document.getElementById('succ-check-qris-btn');
+      const pStat = ord.payment_status || 'unpaid';
+
+      if (pStat === 'paid') {
+        payBadge.innerText = '✓ PEMBAYARAN LUNAS (TERVERIFIKASI MIDTRANS)';
+        payBadge.className = 'badge bg-success text-white rounded-pill px-3 py-2';
+        payBtn.classList.add('d-none');
+        chkBtn.classList.add('d-none');
+      } else if (pStat === 'pending' && (ord.snap_token || lastSnapToken)) {
+        payBadge.innerText = '⏳ MENUNGGU PEMBAYARAN QRIS MIDTRANS';
+        payBadge.className = 'badge bg-warning text-dark rounded-pill px-3 py-2';
+        payBtn.classList.remove('d-none');
+        chkBtn.classList.remove('d-none');
+      } else if (pStat === 'expired' || pStat === 'failed') {
+        payBadge.innerText = '✕ PEMBAYARAN QRIS KEDALUWARSA / GAGAL';
+        payBadge.className = 'badge bg-danger text-white rounded-pill px-3 py-2';
+        payBtn.classList.add('d-none');
+        chkBtn.classList.add('d-none');
+      } else {
+        payBadge.innerText = '💵 BAYAR DI TOKO / COD SAAT TERIMA BARANG';
+        payBadge.className = 'badge bg-secondary text-white rounded-pill px-3 py-2';
+        payBtn.classList.add('d-none');
+        chkBtn.classList.add('d-none');
+      }
+
+      document.getElementById('succ-order-detail').innerHTML = `
+        <div class="d-flex justify-content-between mb-1"><span class="text-muted">Pemesan:</span><strong>${ord.pelanggan} (${ord.no_hp_pembeli})</strong></div>
+        <div class="d-flex justify-content-between mb-1"><span class="text-muted">Pengambilan:</span><strong class="text-end">${modeTxt}</strong></div>
+        <div class="d-flex justify-content-between mb-2"><span class="text-muted">Pembayaran:</span><strong>${ord.metode_pembayaran}</strong></div>
+        <div class="border-top pt-2 mb-2">
+          ${(ord.items || []).map(it => `
+            <div class="d-flex justify-content-between">
+              <span>${it.nama} x ${formatQty(it.qty)} ${it.satuan}</span>
+              <strong>${formatRupiah(it.subtotal_item !== undefined ? it.subtotal_item : Math.round(it.harga * it.qty))}</strong>
+            </div>
+          `).join('')}
+        </div>
+        <div class="d-flex justify-content-between border-top pt-2 fs-6">
+          <strong>Total (+PPN 11%):</strong>
+          <strong class="text-amber">${formatRupiah(ord.total)}</strong>
+        </div>
+      `;
+
+      const waText = encodeURIComponent(`Halo Toko Bangunan BuildTrust, saya baru saja membuat pesanan online dengan Nomor Order *${ord.nota_no}* atas nama *${ord.pelanggan}* senilai *${formatRupiah(ord.total)}*. Mohon konfirmasinya.`);
+      document.getElementById('succ-wa-link').href = `https://wa.me/6282398061620?text=${waText}`;
+
+      const modalEl = document.getElementById('orderSuccessModal');
+      bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+
+    function openMidtransSnapPopup(snapToken, orderObj, onAfterSync = null) {
+      if (!snapToken || typeof window.snap === 'undefined') {
+        showToast('Midtrans Snap JS belum siap. Pastikan koneksi internet aktif.', 'danger');
+        if (orderObj) showOrderSuccessModal(orderObj);
+        return;
+      }
+
+      window.snap.pay(snapToken, {
+        onSuccess: async function(result) {
+          showToast('Pembayaran QRIS diterima! Memverifikasi ke Midtrans...', 'success');
+          const verify = await verifyMidtransStatus(orderObj ? orderObj.nota_no : result.order_id);
+          if (orderObj) {
+            orderObj.payment_status = verify?.payment_status || 'paid';
+            showOrderSuccessModal(orderObj);
+          }
+          if (typeof onAfterSync === 'function') onAfterSync();
+        },
+        onPending: function(result) {
+          showToast('Pembayaran QRIS masih menunggu penyelesaian.', 'dark');
+          if (orderObj) showOrderSuccessModal(orderObj);
+          if (typeof onAfterSync === 'function') onAfterSync();
+        },
+        onError: function(result) {
+          showToast('Pembayaran QRIS gagal atau dibatalkan. Anda dapat mencoba lagi.', 'danger');
+          if (orderObj) showOrderSuccessModal(orderObj);
+        },
+        onClose: function() {
+          showToast('Popup pembayaran ditutup. Anda bisa melanjutkan bayar QRIS kapan saja.', 'dark');
+          if (orderObj) showOrderSuccessModal(orderObj);
+        }
+      });
+    }
+
+    async function verifyMidtransStatus(orderId) {
+      try {
+        const res = await fetch('api.php?action=check_midtrans_status&order_id=' + encodeURIComponent(orderId));
+        const data = await res.json();
+        if (data.status === 'success') {
+          showToast(data.message, data.payment_status === 'paid' ? 'success' : 'dark');
+          return data;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      return null;
+    }
+
+    function retryMidtransPayment() {
+      if (!lastSnapToken || !lastCreatedOrderObj) return;
+      const modalEl = document.getElementById('orderSuccessModal');
+      const inst = bootstrap.Modal.getInstance(modalEl);
+      if (inst) inst.hide();
+      openMidtransSnapPopup(lastSnapToken, lastCreatedOrderObj);
+    }
+
+    async function checkLastOrderMidtransStatus() {
+      if (!lastCreatedOrderObj) return;
+      const res = await verifyMidtransStatus(lastCreatedOrderObj.nota_no);
+      if (res) {
+        lastCreatedOrderObj.payment_status = res.payment_status;
+        showOrderSuccessModal(lastCreatedOrderObj);
+      }
+    }
+
+    function payTrackedOrderQris(snapToken, notaNo) {
+      const trackEl = document.getElementById('trackOrderModal');
+      const inst = bootstrap.Modal.getInstance(trackEl);
+      if (inst) inst.hide();
+      openMidtransSnapPopup(snapToken, { nota_no: notaNo }, () => {
+        document.getElementById('track-query-input').value = notaNo;
+        bootstrap.Modal.getOrCreateInstance(trackEl).show();
+        fetchTrackOrder(notaNo);
+      });
+    }
+
+    async function checkTrackedOrderQris(notaNo) {
+      await verifyMidtransStatus(notaNo);
+      fetchTrackOrder(notaNo);
     }
 
     function copyOrderCode() {
@@ -1155,14 +1288,29 @@
                     `).join('')}
                   </div>
 
-                  <div class="d-flex flex-wrap justify-content-between align-items-center small pt-1">
+                  <div class="d-flex flex-wrap justify-content-between align-items-center small pt-1 gap-2">
                     <div class="text-muted">
                       <i class="bi ${o.metode_pengambilan === 'kirim_alamat' ? 'bi-truck' : 'bi-shop'} text-amber me-1"></i>
                       ${o.metode_pengambilan === 'kirim_alamat' ? ('Kirim: ' + (o.alamat_pengiriman || '-')) : 'Ambil di Toko'}
                       &bull; ${o.metode_pembayaran}
+                      ${o.payment_status === 'paid'
+                        ? '<span class="badge bg-success ms-1">LUNAS</span>'
+                        : (o.payment_status === 'pending'
+                            ? '<span class="badge bg-warning text-dark ms-1">MENUNGGU QRIS</span>'
+                            : '')}
                     </div>
                     <div class="fw-bolder text-navy fs-6">Total: <span class="text-amber">${formatRupiah(o.total)}</span></div>
                   </div>
+                  ${(o.payment_status === 'pending' && o.snap_token && o.status_pesanan !== 'dibatalkan')
+                    ? `<div class="d-flex gap-2 mt-2 pt-2 border-top">
+                        <button type="button" onclick="payTrackedOrderQris('${o.snap_token}', '${o.nota_no}')" class="btn btn-navy btn-sm rounded-3 fw-bold">
+                          <i class="bi bi-qr-code-scan text-amber me-1"></i> Bayar QRIS Sekarang
+                        </button>
+                        <button type="button" onclick="checkTrackedOrderQris('${o.nota_no}')" class="btn btn-outline-secondary btn-sm rounded-3 fw-semibold">
+                          <i class="bi bi-arrow-clockwise me-1"></i> Cek Status Bayar
+                        </button>
+                      </div>`
+                    : ''}
                 </div>
               </div>
             `;

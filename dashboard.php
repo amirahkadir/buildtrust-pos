@@ -1,3 +1,4 @@
+<?php require_once 'midtrans_config.php'; ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -10,6 +11,8 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Lucide Icons (Untuk icon modern) -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Midtrans Snap Sandbox JS -->
+    <script src="<?= htmlspecialchars(MIDTRANS_SNAP_JS_URL) ?>" data-client-key="<?= htmlspecialchars(MIDTRANS_CLIENT_KEY) ?>"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
         body {
@@ -353,7 +356,8 @@
                                         <label class="block text-[10px] text-slate-500 font-semibold mb-1">Metode Pembayaran</label>
                                         <select id="kasir-metode" class="w-full bg-white border border-slate-200 px-3 py-1.5 text-xs rounded-lg focus:outline-none focus:border-amber-500">
                                             <option value="Tunai">Tunai / Cash</option>
-                                            <option value="Transfer Bank">Transfer Bank / QRIS</option>
+                                            <option value="QRIS Midtrans">QRIS (Midtrans Sandbox)</option>
+                                            <option value="Transfer Bank">Transfer Bank</option>
                                             <option value="Tempo">Kredit / Tempo</option>
                                         </select>
                                     </div>
@@ -3094,15 +3098,34 @@
                     cart = [];
                     renderCart();
 
-                    // Tampilkan nota belanja modal
-                    populateNotaModal(res.nota, false);
+                    // Jika metode QRIS Midtrans, buka popup Midtrans Snap Sandbox
+                    if (res.snap_token && typeof window.snap !== 'undefined') {
+                        window.snap.pay(res.snap_token, {
+                            onSuccess: function() {
+                                syncMidtransStatusInDashboard(res.nota.txNo, res.nota);
+                            },
+                            onPending: function() {
+                                showDialogMessage("Menunggu QRIS", "Pembayaran QRIS masih pending. Anda dapat mengecek statusnya di menu Riwayat & Shift.", "warning");
+                                populateNotaModal(res.nota, false);
+                            },
+                            onError: function() {
+                                showDialogMessage("Gagal QRIS", "Pembayaran QRIS gagal di Midtrans.", "error");
+                            },
+                            onClose: function() {
+                                showDialogMessage("Popup Ditutup", "Popup QRIS ditutup. Klik 'Cek QRIS' di Riwayat Transaksi untuk sinkronisasi status.", "warning");
+                                populateNotaModal(res.nota, false);
+                            }
+                        });
+                    } else {
+                        // Tampilkan nota belanja modal
+                        populateNotaModal(res.nota, false);
+                        showDialogMessage("Sukses", res.message, "sukses");
+                    }
 
                     renderKasir();
                     renderJurnal();
                     renderBukuBesar();
                     updateFinancialKPIs();
-
-                    showDialogMessage("Sukses", res.message, "sukses");
                 } else {
                     showDialogMessage("Gagal Transaksi", res.message || "Terjadi kesalahan", "error");
                 }
@@ -3877,6 +3900,12 @@
                         const sjBtnHtml = st === 'selesai'
                             ? `<button onclick="openSuratJalanModal(${t.id})" class="text-xs font-bold text-amber-600 hover:text-amber-700 hover:underline ml-2">Surat Jalan</button>`
                             : '';
+                        const checkQrisBtn = (t.payment_status === 'pending' && st === 'selesai')
+                            ? `<button onclick="syncMidtransStatusInDashboard('${t.nota_no}')" class="text-xs font-bold text-indigo-600 hover:underline ml-2">Cek QRIS</button>`
+                            : '';
+                        const paySubBadge = t.payment_status === 'pending'
+                            ? `<div class="mt-1"><span class="px-2 py-0.5 text-[9px] rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200 font-extrabold uppercase">Menunggu QRIS</span></div>`
+                            : '';
 
                         tbody.innerHTML += `
                             <tr class="hover:bg-slate-50 transition-colors">
@@ -3899,9 +3928,11 @@
                                 <td class="p-4 text-center">
                                     <span class="px-2.5 py-1 text-[10px] rounded-full border font-bold uppercase ${badgeClass}">${st}</span>
                                     ${deliverySubBadge}
+                                    ${paySubBadge}
                                 </td>
                                 <td class="p-4 text-center whitespace-nowrap">
                                     <button onclick="viewReceiptFromHistory(${t.id})" class="text-xs font-bold text-slate-700 hover:text-amber-600 hover:underline">Struk</button>
+                                    ${checkQrisBtn}
                                     ${sjBtnHtml}
                                     ${voidBtnHtml}
                                 </td>
@@ -5414,6 +5445,12 @@
                                     <span>Pembeli: <strong class="text-slate-900">${o.pelanggan}</strong></span>
                                     ${waBtn}
                                     <span class="px-2 py-0.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-md text-[10px] font-bold">${o.metode_pembayaran}</span>
+                                    ${o.payment_status === 'paid'
+                                        ? `<span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-md text-[10px] font-extrabold">✓ LUNAS QRIS</span>`
+                                        : (o.payment_status === 'pending'
+                                            ? `<span class="px-2 py-0.5 bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-md text-[10px] font-extrabold">⏳ MENUNGGU QRIS</span>
+                                               <button onclick="syncMidtransStatusInDashboard('${o.nota_no}')" class="px-2 py-0.5 bg-slate-900 hover:bg-amber-500 text-white hover:text-slate-950 rounded-md text-[10px] font-bold">Cek QRIS</button>`
+                                            : '')}
                                 </div>
                                 ${isKirim && o.alamat_pengiriman ? `<div class="text-xs text-slate-600"><strong class="text-slate-800">Alamat Kirim:</strong> ${o.alamat_pengiriman}</div>` : ''}
                                 ${o.catatan_pembeli ? `<div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg inline-block">Catatan: ${o.catatan_pembeli}</div>` : ''}
@@ -5487,6 +5524,52 @@
                 console.error(err);
                 showDialogMessage("Error", "Gagal menghubungi server.", "error");
             });
+        }
+
+        // --- TAHAP 7: SINKRONISASI STATUS PEMBAYARAN QRIS MIDTRANS SANDBOX ---
+        function syncMidtransStatusInDashboard(orderId, notaDataToShow = null) {
+            fetch('api.php?action=check_midtrans_status&order_id=' + encodeURIComponent(orderId))
+                .then(res => res.json())
+                .then(res => {
+                    if (res.status === 'success') {
+                        if (res.state) {
+                            products = res.state.products;
+                            jurnal = res.state.jurnal;
+                            systemLogs = res.state.logs;
+                            transactions = res.state.transactions || [];
+                            onlineOrders = res.state.online_orders || [];
+                            activeShift = res.state.active_shift || null;
+                            shifts = res.state.shifts || [];
+                            updateTitipanBadge();
+                            updateOnlineBadge();
+                        }
+                        renderRiwayat();
+                        renderOnlineOrders();
+                        renderJurnal();
+                        renderBukuBesar();
+                        updateFinancialKPIs();
+
+                        if (notaDataToShow) {
+                            notaDataToShow.payment_status = res.payment_status;
+                            if (res.payment_status === 'paid') {
+                                notaDataToShow.bayar = notaDataToShow.total;
+                            }
+                            populateNotaModal(notaDataToShow, false);
+                        }
+
+                        showDialogMessage(
+                            res.payment_status === 'paid' ? "Pembayaran QRIS Lunas" : "Status QRIS Midtrans",
+                            res.message,
+                            res.payment_status === 'paid' ? "sukses" : "warning"
+                        );
+                    } else {
+                        showDialogMessage("Gagal", res.message || "Gagal mengecek status Midtrans.", "error");
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    showDialogMessage("Error", "Gagal menghubungi API status Midtrans.", "error");
+                });
         }
     </script>
 
