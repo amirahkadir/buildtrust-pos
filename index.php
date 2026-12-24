@@ -1,775 +1,328 @@
+<?php
+// Landing page BuildTrust POS - disesuaikan ke referensi navy & gold tanpa mengubah backend/DB
+?>
 <!DOCTYPE html>
-<html class="no-js" lang="id">
-  <head>
-    <meta charset="utf-8" />
-    <meta http-equiv="x-ua-compatible" content="ie=edge" />
-    <title>BuildTrust POS - Sistem Keuangan & Kasir Toko Bangunan</title>
-    <meta name="description" content="Aplikasi Point of Sales (POS) dinamis khusus toko bahan bangunan dengan fitur pembukuan akuntansi ganda otomatis, kontrol stok, dan log audit keamanan harian." />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    
-    <!-- ========================= CSS here ========================= -->
-    <link rel="stylesheet" href="Nova-Bootstrap5_beta1-1.0.0/assets/css/bootstrap-5.0.0-beta1.min.css" />
-    <link rel="stylesheet" href="Nova-Bootstrap5_beta1-1.0.0/assets/css/LineIcons.2.0.css"/>
-    <link rel="stylesheet" href="Nova-Bootstrap5_beta1-1.0.0/assets/css/tiny-slider.css"/>
-    <link rel="stylesheet" href="Nova-Bootstrap5_beta1-1.0.0/assets/css/animate.css"/>
-    <link rel="stylesheet" href="Nova-Bootstrap5_beta1-1.0.0/assets/css/lindy-uikit.css"/>
-    
-    <style>
-      /* --- GLOBAL THEME OVERRIDES --- */
-      body {
-        background-color: #ffffff !important;
-        color: #111827 !important;
-        font-family: 'Plus Jakarta Sans', Inter, sans-serif;
-      }
-      
-      h1, h2, h3, h4, h5, h6, .section-title h3 {
-        color: #111827 !important;
-        font-weight: 800;
-      }
-      
-      p, .section-title p {
-        color: #6b7280 !important;
-      }
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BuildTrust POS — Sistem Keuangan & Stok Toko Material</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy-950: #08172b;
+      --navy-900: #0f294a;
+      --navy-800: #163863;
+      --gold-500: #d99b26;
+      --gold-400: #eab338;
+      --bg-page: #f4f6f9;
+      --surface: #ffffff;
+      --text-main: #0f294a;
+      --text-muted: #5a6778;
+      --border: #e3e8ef;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.6;
+    }
+    a { color: inherit; text-decoration: none; }
+    img { display: block; max-width: 100%; }
 
-      /* Background & Section Colors */
-      .bg-white-custom {
-        background-color: #ffffff !important;
-      }
-      .bg-grey-custom {
-        background-color: #f3f4f6 !important;
-      }
+    /* Navbar */
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(11, 31, 58, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .container { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 74px; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 800; letter-spacing: 0.4px; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 8px;
+      border: 2px solid var(--gold-400);
+      display: grid; place-items: center; color: var(--gold-400); font-size: 15px;
+    }
+    .brand small { display: block; font-size: 10px; font-weight: 700; color: var(--gold-400); letter-spacing: 1.4px; margin-top: -4px; }
+    .nav-links { display: flex; gap: 22px; color: rgba(255,255,255,0.86); font-size: 13.5px; font-weight: 500; }
+    .nav-links a:hover { color: var(--gold-400); }
+    .nav-actions { display: flex; gap: 10px; align-items: center; }
+    .btn-gold {
+      background: var(--gold-500); color: var(--navy-950); font-weight: 700;
+      padding: 10px 18px; border-radius: 7px; font-size: 13.5px; border: none; cursor: pointer;
+    }
+    .btn-gold:hover { background: var(--gold-400); }
+    .btn-outline-light {
+      border: 1px solid rgba(255,255,255,0.28); color: #fff; font-weight: 600;
+      padding: 9px 15px; border-radius: 7px; font-size: 13.5px;
+    }
+    .btn-outline-light:hover { border-color: var(--gold-400); color: var(--gold-400); }
 
-      /* --- PRELOADER --- */
-      .preloader {
-        background-color: #111827 !important;
-      }
-      .spinner-rotator .spinner-left .spinner-circle,
-      .spinner-rotator .spinner-right .spinner-circle {
-        border-color: #f59e0b !important;
-      }
+    /* Hero */
+    .hero {
+      position: relative;
+      min-height: 540px;
+      display: flex; align-items: center;
+      background:
+        linear-gradient(90deg, rgba(8,23,43,0.94) 0%, rgba(15,41,74,0.82) 52%, rgba(15,41,74,0.25) 100%),
+        url("Nova-Bootstrap5_beta1-1.0.0/assets/img/hero/hero-material.jpg") center/cover no-repeat,
+        var(--navy-900);
+      color: #fff;
+      padding: 72px 0 110px;
+    }
+    .hero-content { max-width: 600px; }
+    .hero-kicker { color: var(--gold-400); font-weight: 700; font-size: 13px; letter-spacing: 0.4px; margin-bottom: 12px; }
+    .hero h1 { font-size: clamp(32px, 4.4vw, 48px); line-height: 1.14; font-weight: 800; margin-bottom: 18px; }
+    .hero p { color: rgba(255,255,255,0.84); font-size: 15.5px; margin-bottom: 28px; }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; }
 
-      /* --- HERO & NAVBAR SECTION --- */
-      .hero-section-wrapper-5 {
-        background-color: #111827 !important;
-      }
-      
-      .navbar-brand {
-        font-weight: 900;
-        font-size: 1.6rem;
-        color: #ffffff !important;
-        letter-spacing: -0.03em;
-      }
-      .navbar-brand span {
-        color: #f59e0b !important;
-      }
+    /* Metrics strip */
+    .metrics-wrap { margin-top: -54px; position: relative; z-index: 10; }
+    .metrics-bar {
+      background: var(--navy-950);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 24px 28px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px;
+      color: #fff;
+      box-shadow: 0 18px 40px rgba(8,23,43,0.18);
+    }
+    .metric { display: flex; gap: 14px; align-items: center; }
+    .metric-ico {
+      width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0;
+      border: 1px solid rgba(234,179,56,0.45); color: var(--gold-400);
+      display: grid; place-items: center; font-weight: 800;
+    }
+    .metric strong { font-size: 24px; display: block; line-height: 1.1; }
+    .metric span { font-size: 12px; color: rgba(255,255,255,0.72); }
 
-      .header-6 .navbar-area .navbar .navbar-nav .nav-item a {
-        color: #ffffff !important;
-        font-weight: 600;
-      }
-      .header-6 .navbar-area .navbar .navbar-nav .nav-item a.active, 
-      .header-6 .navbar-area .navbar .navbar-nav .nav-item a:hover {
-        color: #f59e0b !important;
-      }
+    /* Sections */
+    section { padding: 76px 0; }
+    .section-tag { font-size: 11.5px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--gold-500); margin-bottom: 8px; }
+    .section-title { font-size: clamp(26px, 3vw, 36px); font-weight: 800; line-height: 1.2; margin-bottom: 14px; }
 
-      /* Sticky Header Navbar */
-      .header.sticky {
-        background-color: #ffffff !important;
-        box-shadow: 0px 10px 30px rgba(17, 24, 39, 0.06) !important;
-      }
-      .header.sticky .navbar-area .navbar-brand {
-        color: #111827 !important;
-      }
-      .header.sticky .navbar-area .navbar .navbar-nav .nav-item a {
-        color: #111827 !important;
-      }
-      .header.sticky .navbar-area .navbar .navbar-nav .nav-item a.active,
-      .header.sticky .navbar-area .navbar .navbar-nav .nav-item a:hover {
-        color: #f59e0b !important;
-      }
-      .header.sticky .navbar-area .header-action a {
-        color: #111827 !important;
-      }
+    /* About + 3 Pillars */
+    .about-grid { display: grid; grid-template-columns: 320px 1fr; gap: 36px; align-items: start; }
+    .pillars-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 26px 22px;
+      box-shadow: 0 6px 20px rgba(15,41,74,0.04);
+    }
+    .pillar-ico {
+      width: 54px; height: 54px; border-radius: 50%; margin: 0 auto 14px;
+      border: 1.5px solid var(--gold-400); color: var(--gold-500);
+      display: grid; place-items: center; font-weight: 800; font-size: 20px;
+    }
+    .card h3 { font-size: 17px; margin-bottom: 8px; text-align: center; }
+    .card p { font-size: 13.5px; color: var(--text-muted); text-align: center; }
 
-      /* --- BUTTONS --- */
-      .button {
-        background: #f59e0b !important;
-        color: #111827 !important;
-        font-weight: 700 !important;
-        border-color: #f59e0b !important;
-        border-radius: 12px !important;
-        padding: 14px 30px !important;
-        transition: all 0.3s ease !important;
-      }
-      .button:hover {
-        background: #d97706 !important;
-        color: #ffffff !important;
-        border-color: #d97706 !important;
-        transform: translateY(-2px);
-      }
-      .button-outline {
-        border: 2px solid #f59e0b !important;
-        color: #f59e0b !important;
-        background: transparent !important;
-        border-radius: 12px !important;
-        padding: 12px 30px !important;
-      }
-      .button-outline:hover {
-        background: #f59e0b !important;
-        color: #111827 !important;
-        border-color: #f59e0b !important;
-        transform: translateY(-2px);
-      }
-      
-      .btn-outline-warning {
-        border-color: #f59e0b !important;
-        color: #ffffff !important;
-        border-radius: 20px;
-        font-weight: 700;
-        transition: all 0.3s ease;
-      }
-      .btn-outline-warning:hover {
-        background-color: #f59e0b !important;
-        color: #111827 !important;
-        border-color: #f59e0b !important;
-      }
-      .header.sticky .navbar-area .btn-outline-warning {
-        color: #111827 !important;
-      }
-      .header.sticky .navbar-area .btn-outline-warning:hover {
-        color: #111827 !important;
-        background-color: #f59e0b !important;
-      }
+    /* Modules */
+    .modules-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+    .mod-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;
+    }
+    .mod-thumb {
+      height: 155px; background: var(--navy-800) center/cover no-repeat;
+      position: relative;
+    }
+    .mod-badge {
+      position: absolute; left: 16px; bottom: -18px;
+      width: 40px; height: 40px; border-radius: 9px;
+      background: var(--gold-500); color: var(--navy-950);
+      display: grid; place-items: center; font-weight: 800;
+      box-shadow: 0 6px 14px rgba(15,41,74,0.18);
+    }
+    .mod-body { padding: 28px 20px 20px; flex: 1; display: flex; flex-direction: column; }
+    .mod-body h3 { font-size: 16.5px; margin-bottom: 6px; }
+    .mod-body p { font-size: 13px; color: var(--text-muted); flex: 1; margin-bottom: 14px; }
+    .mod-link { font-size: 13px; font-weight: 700; color: var(--navy-900); }
+    .mod-link:hover { color: var(--gold-500); }
 
-      /* --- BUILDTRUST CUSTOM CARDS & HOVER --- */
-      .buildtrust-card {
-        background: #ffffff;
-        border: 1px solid #e5e7eb;
-        border-radius: 16px;
-        padding: 30px;
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        position: relative;
-        overflow: hidden;
-      }
-      .buildtrust-card::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 4px;
-        background: #f59e0b;
-        transform: scaleX(0);
-        transform-origin: left;
-        transition: transform 0.3s ease;
-      }
-      .buildtrust-card:hover {
-        transform: translateY(-8px);
-        box-shadow: 0 20px 40px rgba(245, 158, 11, 0.08);
-        border-color: #f59e0b;
-      }
-      .buildtrust-card:hover::before {
-        transform: scaleX(1);
-      }
-      .buildtrust-card .icon {
-        width: 60px;
-        height: 60px;
-        background: #fef3c7;
-        border-radius: 12px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin-bottom: 20px;
-        transition: all 0.3s ease;
-      }
-      .buildtrust-card .icon i {
-        font-size: 24px;
-        color: #f59e0b;
-      }
-      .buildtrust-card:hover .icon {
-        background: #f59e0b;
-      }
-      .buildtrust-card:hover .icon i {
-        color: #111827;
-      }
+    /* Articles */
+    .articles-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 24px; }
+    .articles-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+    .art-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .art-thumb { height: 165px; background: #dce3ec center/cover no-repeat; }
+    .art-body { padding: 18px 20px 22px; }
+    .art-date { font-size: 11.5px; color: var(--text-muted); margin-bottom: 6px; }
+    .art-body h3 { font-size: 16px; margin-bottom: 8px; }
+    .art-body p { font-size: 13px; color: var(--text-muted); margin-bottom: 12px; }
 
-      /* --- SECTION STATISTIK (NEW) --- */
-      .stats-section {
-        background: #111827;
-        padding: 60px 0;
-        position: relative;
-        z-index: 10;
-        margin-top: -30px;
-        border-radius: 24px;
-        box-shadow: 0 20px 50px rgba(17, 24, 39, 0.3);
-      }
-      .stat-item {
-        text-align: center;
-      }
-      .stat-number {
-        font-size: 3.5rem;
-        font-weight: 900;
-        color: #f59e0b;
-        line-height: 1;
-        margin-bottom: 10px;
-      }
-      .stat-label {
-        font-size: 0.95rem;
-        color: #9ca3af;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-      }
+    /* CTA Banner */
+    .cta-banner {
+      background: linear-gradient(120deg, var(--navy-950) 0%, var(--navy-900) 68%, var(--gold-500) 145%);
+      color: #fff; padding: 42px 0;
+    }
+    .cta-inner { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; }
+    .cta-inner h2 { font-size: 26px; font-weight: 800; }
+    .cta-inner p { color: rgba(255,255,255,0.82); font-size: 14px; }
 
-      /* --- SECTION PREVIEW DASHBOARD (NEW) --- */
-      .browser-mockup {
-        border-radius: 16px;
-        border: 1px solid #374151;
-        background: #1f2937;
-        box-shadow: 0 30px 60px rgba(17, 24, 39, 0.15);
-        overflow: hidden;
-        transition: transform 0.4s ease;
-      }
-      .browser-mockup:hover {
-        transform: scale(1.015);
-      }
-      .browser-header {
-        background: #111827;
-        padding: 12px 20px;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        border-bottom: 1px solid #374151;
-      }
-      .browser-dot {
-        width: 12px;
-        height: 12px;
-        border-radius: 50%;
-      }
-      .browser-dot.red { background: #ef4444; }
-      .browser-dot.yellow { background: #f59e0b; }
-      .browser-dot.green { background: #10b981; }
-      .browser-address {
-        background: #1f2937;
-        color: #9ca3af;
-        font-size: 0.75rem;
-        padding: 4px 20px;
-        border-radius: 6px;
-        margin-left: 20px;
-        width: 300px;
-        text-align: center;
-        font-family: monospace;
-      }
-      .browser-content img {
-        width: 100%;
-        display: block;
-      }
+    /* Footer */
+    footer { background: var(--navy-950); color: rgba(255,255,255,0.78); padding: 56px 0 28px; font-size: 13px; }
+    .foot-grid { display: grid; grid-template-columns: 1.4fr repeat(4, 1fr); gap: 28px; margin-bottom: 36px; }
+    footer h4 { color: #fff; font-size: 13.5px; margin-bottom: 12px; }
+    footer ul { list-style: none; display: grid; gap: 8px; }
+    footer a:hover { color: var(--gold-400); }
+    .foot-bottom {
+      border-top: 1px solid rgba(255,255,255,0.1); padding-top: 20px;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 12px;
+    }
 
-      /* --- SECTION FLOW / ALUR (NEW) --- */
-      .flow-step {
-        text-align: center;
-        position: relative;
-        padding: 20px;
-      }
-      .flow-step-number {
-        width: 70px;
-        height: 70px;
-        background: #f3f4f6;
-        border: 3px solid #e5e7eb;
-        color: #6b7280;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 28px;
-        font-weight: 900;
-        margin: 0 auto 24px;
-        transition: all 0.3s ease;
-        position: relative;
-        z-index: 2;
-      }
-      .flow-step:hover .flow-step-number {
-        background: #f59e0b;
-        color: #111827;
-        border-color: #f59e0b;
-        box-shadow: 0 0 20px rgba(245, 158, 11, 0.4);
-      }
-      .flow-step h5 {
-        margin-bottom: 12px;
-        font-weight: 700;
-      }
-
-      /* --- SECTION FAQ (NEW) --- */
-      .faq-wrapper {
-        max-width: 800px;
-        margin: 0 auto;
-      }
-      details.faq-item {
-        background: #ffffff;
-        border: 1px solid #e5e7eb;
-        border-radius: 12px;
-        margin-bottom: 15px;
-        padding: 20px;
-        transition: all 0.3s ease;
-      }
-      details.faq-item[open] {
-        border-color: #f59e0b;
-        box-shadow: 0 10px 20px rgba(245, 158, 11, 0.04);
-      }
-      summary.faq-question {
-        font-weight: 700;
-        font-size: 1.05rem;
-        color: #111827;
-        cursor: pointer;
-        list-style: none;
-        position: relative;
-        padding-right: 30px;
-        outline: none;
-      }
-      summary.faq-question::-webkit-details-marker {
-        display: none;
-      }
-      summary.faq-question::after {
-        content: '+';
-        position: absolute;
-        right: 0;
-        top: 50%;
-        transform: translateY(-50%);
-        font-size: 20px;
-        font-weight: bold;
-        color: #f59e0b;
-        transition: transform 0.3s ease;
-      }
-      details.faq-item[open] summary.faq-question::after {
-        content: '-';
-        transform: translateY(-50%) rotate(180deg);
-      }
-      .faq-answer {
-        margin-top: 15px;
-        line-height: 1.6;
-        color: #6b7280;
-      }
-
-      /* --- FOOTER OVERRIDES --- */
-      .footer-style-4 {
-        background-color: #111827 !important;
-      }
-      .footer-style-4 .footer-widget h4,
-      .footer-style-4 .footer-widget h6 {
-        color: #ffffff !important;
-      }
-      .footer-style-4 .footer-widget p,
-      .footer-style-4 .footer-widget .links li a {
-        color: #9ca3af !important;
-      }
-      .footer-style-4 .footer-widget .links li a:hover {
-        color: #f59e0b !important;
-      }
-      .footer-style-4 .footer-widget .socials li a {
-        color: #9ca3af !important;
-      }
-      .footer-style-4 .footer-widget .socials li a:hover {
-        color: #f59e0b !important;
-      }
-      .footer-style-4 .copyright-wrapper {
-        border-top: 1px solid #1f2937 !important;
-      }
-      .footer-style-4 .copyright-wrapper p {
-        color: #6b7280 !important;
-      }
-      .footer-style-4 .copyright-wrapper p a {
-        color: #9ca3af !important;
-      }
-      .footer-style-4 .copyright-wrapper p a:hover {
-        color: #f59e0b !important;
-      }
-
-      /* --- SCROLL TOP & SLIDER NAV --- */
-      .scroll-top {
-        background-color: #f59e0b !important;
-        color: #111827 !important;
-      }
-      .scroll-top:hover {
-        background-color: #d97706 !important;
-        color: #ffffff !important;
-      }
-    </style>
-  </head>
-  <body>
-    <!-- ========================= preloader start ========================= -->
-    <div class="preloader">
-      <div class="loader">
-        <div class="spinner">
-          <div class="spinner-container">
-            <div class="spinner-rotator">
-              <div class="spinner-left">
-                <div class="spinner-circle"></div>
-              </div>
-              <div class="spinner-right">
-                <div class="spinner-circle"></div>
-              </div>
-            </div>
-          </div>
-        </div>
+    @media (max-width: 960px) {
+      .nav-links { display: none; }
+      .metrics-bar { grid-template-columns: repeat(2, 1fr); }
+      .about-grid, .pillars-grid, .modules-grid, .articles-grid, .foot-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container nav-inner">
+      <a class="brand" href="index.php">
+        <span class="brand-mark">BT</span>
+        <span>BUILDTRUST<small>POS & AKUNTANSI</small></span>
+      </a>
+      <nav class="nav-links">
+        <a href="#tentang">Tentang Kami</a>
+        <a href="#fitur">Fitur Utama</a>
+        <a href="store.php">Katalog / POS</a>
+        <a href="dashboard.php">Dashboard</a>
+        <a href="#edukasi">Panduan</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn-gold" href="store.php">Belanja Konsumen</a>
+        <a class="btn-outline-light" href="dashboard.php">Masuk Staff</a>
       </div>
     </div>
-    <!-- ========================= preloader end ========================= -->
+  </header>
 
-    <!-- ========================= hero-section-wrapper-5 start ========================= -->
-    <section id="home" class="hero-section-wrapper-5">
-
-      <!-- ========================= header-6 start ========================= -->
-      <header class="header header-6">
-        <div class="navbar-area">
-          <div class="container">
-            <div class="row align-items-center">
-              <div class="col-lg-12">
-                <nav class="navbar navbar-expand-lg">
-                  <a class="navbar-brand text-white" href="index.php">
-                    BuildTrust<span>POS</span>
-                  </a>
-                  <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent6" aria-controls="navbarSupportedContent6" aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="toggler-icon"></span>
-                    <span class="toggler-icon"></span>
-                    <span class="toggler-icon"></span>
-                  </button>
-  
-                  <div class="collapse navbar-collapse sub-menu-bar" id="navbarSupportedContent6">
-                    <ul id="nav6" class="navbar-nav ms-auto">
-                      <li class="nav-item">
-                        <a class="page-scroll active" href="#home">Beranda</a>
-                      </li>
-                      <li class="nav-item">
-                        <a class="page-scroll" href="#feature">Fitur POS</a>
-                      </li>
-                      <li class="nav-item">
-                        <a class="page-scroll" href="#dashboard-preview">Dashboard</a>
-                      </li>
-                      <li class="nav-item">
-                        <a class="page-scroll" href="#flow">Alur Kerja</a>
-                      </li>
-                      <li class="nav-item">
-                        <a class="page-scroll" href="#faq">FAQ</a>
-                      </li>
-                    </ul>
-                  </div>
-                  
-                  <div class="header-action d-flex align-items-center gap-2 ms-3">
-                    <a href="store.php" class="btn btn-sm btn-warning text-dark font-bold px-3 py-2 rounded-pill transition-all" style="font-weight:700;">Belanja Konsumen</a>
-                    <a href="dashboard.php" class="btn btn-sm btn-outline-warning text-white font-bold border-2 px-4 py-2 rounded-pill transition-all">Masuk Staff</a>
-                  </div>
-                  <!-- navbar collapse -->
-                </nav>
-                <!-- navbar -->
-              </div>
-            </div>
-            <!-- row -->
-          </div>
-          <!-- container -->
-        </div>
-        <!-- navbar area -->
-      </header>
-      <!-- ========================= header-6 end ========================= -->
-
-      <!-- ========================= hero-5 start ========================= -->
-      <div class="hero-section hero-style-5 img-bg" style="background-image: url('Nova-Bootstrap5_beta1-1.0.0/assets/img/hero/hero-5/hero-bg.svg')">
-        <div class="container">
-          <!-- UBAH BENTUK HERO: SWAP KOLOM (Gambar di Kiri, Teks di Kanan) -->
-          <div class="row align-items-center">
-            <div class="col-lg-6 order-2 order-lg-1">
-              <div class="hero-image wow fadeInUp" data-wow-delay=".3s">
-                <img src="Nova-Bootstrap5_beta1-1.0.0/assets/img/hero/hero-5/hero-img.svg" alt="BuildTrust POS Dashboard Preview">
-              </div>
-            </div>
-            <div class="col-lg-6 order-1 order-lg-2">
-              <div class="hero-content-wrapper ps-lg-5 text-lg-start text-center">
-                <h2 class="mb-30 wow fadeInUp text-white" data-wow-delay=".2s">Akurasi Pembukuan & Kontrol Stok Toko Bahan Bangunan</h2>
-                <p class="mb-30 wow fadeInUp text-slate-300" data-wow-delay=".4s">Aplikasi kasir Point of Sales pintar yang secara otomatis memposting jurnal akuntansi ganda secara real-time. Hilangkan risiko manipulasi transaksi dan selisih stok material selamanya.</p>
-                <div class="d-flex flex-wrap justify-content-lg-start justify-content-center gap-3 wow fadeInUp" data-wow-delay=".6s">
-                  <a href="dashboard.php" class="button button-lg">Masuk Sistem <i class="lni lni-chevron-right"></i> </a>
-                  <a href="dashboard.php#register" class="button button-lg button-outline">Daftar Akun <i class="lni lni-user"></i> </a>
-                </div>
-                <div class="mt-4 wow fadeInUp" data-wow-delay=".7s">
-                  <a href="store.php" class="d-inline-flex align-items-center gap-2 text-decoration-none px-4 py-2.5 rounded-pill" style="background: rgba(245, 158, 11, 0.14); border: 1px solid #f59e0b; color: #fbbf24; font-weight: 700; font-size: 0.9rem;">
-                    <i class="lni lni-cart"></i>
-                    <span>Masuk ke Halaman Belanja Konsumen (Order dari Rumah)</span>
-                    <i class="lni lni-arrow-right"></i>
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <!-- ========================= hero-5 end ========================= -->
-
-    </section>
-    <!-- ========================= hero-section-wrapper-5 end ========================= -->
-
-    <!-- ========================= SECTION STATISTIK (NEW) ========================= -->
+  <section class="hero">
     <div class="container">
-      <div class="row">
-        <div class="col-lg-12">
-          <section class="stats-section wow fadeInUp" data-wow-delay=".2s">
-            <div class="container">
-              <div class="row justify-content-center">
-                <div class="col-md-4 col-sm-6 mb-4 mb-md-0">
-                  <div class="stat-item">
-                    <div class="stat-number">10.000+</div>
-                    <div class="stat-label">Total Transaksi POS</div>
-                  </div>
-                </div>
-                <div class="col-md-4 col-sm-6 mb-4 mb-md-0">
-                  <div class="stat-item">
-                    <div class="stat-number">3 Peran</div>
-                    <div class="stat-label">Hak Akses Sistem (RBAC)</div>
-                  </div>
-                </div>
-                <div class="col-md-4 col-sm-12">
-                  <div class="stat-item">
-                    <div class="stat-number">100%</div>
-                    <div class="stat-label">Akurasi Jurnal Ganda</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
+      <div class="hero-content">
+        <div class="hero-kicker">Satu Sistem. Ribuan Kemudahan.</div>
+        <h1>Membangun Efisiensi, Mengoptimalkan Transaksi Toko Material.</h1>
+        <p>BuildTrust POS adalah sistem kasir dan inventaris terintegrasi untuk toko bahan bangunan, kontraktor, grosir, supplier, hingga pelaporan keuangan dalam satu platform.</p>
+        <div class="hero-cta">
+          <a class="btn-gold" href="dashboard.php">Mulai Coba Gratis →</a>
+          <a class="btn-outline-light" href="#fitur">Pelajari Fitur POS</a>
         </div>
       </div>
     </div>
+  </section>
 
-    <!-- ========================= SECTION FITUR ASIMETRIS (MODIFIED) ========================= -->
-    <section id="feature" class="feature-section pt-120 pb-90 bg-white-custom">
-      <div class="container">
-        <!-- TATA LETAK ASIMETRIS 2-KOLOM (Header kiri sticky, grid fitur kanan) -->
-        <div class="row">
-          <div class="col-lg-4 col-md-12 mb-50 mb-lg-0">
-            <div class="section-title sticky-top" style="top: 100px;">
-              <span class="text-warning font-bold uppercase tracking-wider text-xs block mb-2">Mengapa Memilih Kami</span>
-              <h3 class="mb-20">Sistem POS Terintegrasi Akuntansi</h3>
-              <p class="text-slate-500">Bukan sekadar mencatat penjualan harian. BuildTrust POS mensinkronkan transaksi kasir dengan jurnal debit-kredit dan Buku Besar secara otomatis dan aman.</p>
-              <div class="mt-40">
-                <a href="dashboard.php" class="btn btn-outline-warning px-4 py-2 text-dark font-bold"> Masuk Dashboard <i class="lni lni-arrow-right"></i></a>
-              </div>
-            </div>
-          </div>
-          <div class="col-lg-8 col-md-12">
-            <div class="row">
-              <div class="col-md-6 mb-30">
-                <div class="buildtrust-card wow fadeInUp" data-wow-delay=".2s">
-                  <div class="icon">
-                    <i class="lni lni-calculator"></i>
-                  </div>
-                  <h5>Transaksi POS Kasir</h5>
-                  <p class="text-slate-500">Keranjang transaksi modular, kalkulator PPN 11%, dan kembalian instan guna meminimalisir kesalahan operasional checkout.</p>
-                </div>
-              </div>
-              <div class="col-md-6 mb-30">
-                <div class="buildtrust-card wow fadeInUp" data-wow-delay=".4s">
-                  <div class="icon">
-                    <i class="lni lni-database"></i>
-                  </div>
-                  <h5>Jurnal Akuntansi Ganda</h5>
-                  <p class="text-slate-500">Otomatis memposting mutasi Debit & Kredit ke akun Kas dan Pendapatan serta pengakuan HPP persediaan setiap checkout.</p>
-                </div>
-              </div>
-              <div class="col-md-6 mb-30 mb-md-0">
-                <div class="buildtrust-card wow fadeInUp" data-wow-delay=".2s">
-                  <div class="icon">
-                    <i class="lni lni-stats-up"></i>
-                  </div>
-                  <h5>Buku Besar T-Account</h5>
-                  <p class="text-slate-500">Pengelompokan transaksi otomatis untuk melacak akun kas dan persediaan sehingga mutasi keuangan terpantau jelas.</p>
-                </div>
-              </div>
-              <div class="col-md-6">
-                <div class="buildtrust-card wow fadeInUp" data-wow-delay=".4s">
-                  <div class="icon">
-                    <i class="lni lni-shield"></i>
-                  </div>
-                  <h5>Audit Trail Keamanan</h5>
-                  <p class="text-slate-500">Log aktivitas sistem merekam operator, tindakan, dan timestamp untuk mendeteksi serta meminimalisir risiko kebocoran keuangan.</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+  <div class="container metrics-wrap">
+    <div class="metrics-bar">
+      <div class="metric"><div class="metric-ico">12+</div><div><strong>12+</strong><span>Modul Kasir & Inventaris</span></div></div>
+      <div class="metric"><div class="metric-ico">16</div><div><strong>16</strong><span>Integrasi Laporan & Pajak</span></div></div>
+      <div class="metric"><div class="metric-ico">8</div><div><strong>8</strong><span>Alur Supplier & PO</span></div></div>
+      <div class="metric"><div class="metric-ico">203+</div><div><strong>203+</strong><span>Log Aktivitas & Audit</span></div></div>
+    </div>
+  </div>
+
+  <section id="tentang">
+    <div class="container about-grid">
+      <div>
+        <div class="section-tag">Tentang BuildTrust POS</div>
+        <h2 class="section-title">Lebih Cepat, Lebih Akurat, Bisnis Semakin Kuat</h2>
+        <p style="color:var(--text-muted);font-size:14px;margin-bottom:20px;">BuildTrust POS membantu pengelolaan kasir, stok material, dan jurnal akuntansi ganda secara real-time untuk toko bangunan dan mitra usahanya.</p>
+        <a class="btn-gold" href="dashboard.php">Selengkapnya →</a>
       </div>
-    </section>
-
-    <!-- ========================= SECTION PREVIEW DASHBOARD (NEW) ========================= -->
-    <section id="dashboard-preview" class="pt-100 pb-100 bg-grey-custom">
-      <div class="container">
-        <div class="row justify-content-center">
-          <div class="col-xxl-6 col-xl-7 col-lg-8 col-md-10">
-            <div class="section-title text-center mb-60">
-              <span class="text-warning font-bold uppercase tracking-wider text-xs block mb-2">Desain Premium</span>
-              <h3 class="mb-15">Antarmuka Dasbor Modern & Intuitif</h3>
-              <p class="text-slate-500">Dasbor dengan tema gelap (Dark Theme) premium yang didesain secara visual untuk memudahkan operator dan manajemen memantau kinerja toko bahan bangunan.</p>
-            </div>
-          </div>
-        </div>
-        <div class="row justify-content-center">
-          <div class="col-lg-10">
-            <div class="browser-mockup wow fadeInUp" data-wow-delay=".2s">
-              <div class="browser-header">
-                <div class="browser-dot red"></div>
-                <div class="browser-dot yellow"></div>
-                <div class="browser-dot green"></div>
-                <div class="browser-address">http://localhost:8000/dashboard.php</div>
-              </div>
-              <div class="browser-content">
-                <img src="Nova-Bootstrap5_beta1-1.0.0/assets/img/dashboard-preview.png" alt="BuildTrust POS Dashboard Screenshot">
-              </div>
-            </div>
-          </div>
-        </div>
+      <div class="pillars-grid">
+        <div class="card"><div class="pillar-ico">V</div><h3>Visi</h3><p>Menghadirkan sistem POS dan stok bahan bangunan yang modern, transparan, dan mudah diakses.</p></div>
+        <div class="card"><div class="pillar-ico">M</div><h3>Misi</h3><p>Mempercepat transaksi kasir, mencegah selisih stok, dan menyajikan laporan keuangan otomatis.</p></div>
+        <div class="card"><div class="pillar-ico">N</div><h3>Nilai Kami</h3><p>Akurasi data, keamanan transaksi, dan keandalan operasional untuk pemilik toko.</p></div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- ========================= SECTION ALUR PENGGUNAAN (NEW) ========================= -->
-    <section id="flow" class="pt-120 pb-120 bg-white-custom">
-      <div class="container">
-        <div class="row justify-content-center">
-          <div class="col-xxl-6 col-xl-7 col-lg-8 col-md-10">
-            <div class="section-title text-center mb-70">
-              <span class="text-warning font-bold uppercase tracking-wider text-xs block mb-2">Panduan Cepat</span>
-              <h3 class="mb-15">3 Langkah Mudah Penggunaan Sistem</h3>
-              <p class="text-slate-500">Mulailah mengoperasikan sistem BuildTrust POS di toko bangunan Anda secara asinkron dalam hitungan menit.</p>
-            </div>
-          </div>
-        </div>
-        <div class="row">
-          <div class="col-lg-4 col-md-6 mb-4 mb-lg-0">
-            <div class="flow-step wow fadeInUp" data-wow-delay=".2s">
-              <div class="flow-step-number">1</div>
-              <h5>Daftar & Atur Peran</h5>
-              <p class="text-slate-500">Daftarkan karyawan Anda di menu registrasi dan atur peran mereka sebagai Administrator, Kasir, atau Owner sesuai tanggung jawabnya.</p>
-            </div>
-          </div>
-          <div class="col-lg-4 col-md-6 mb-4 mb-lg-0">
-            <div class="flow-step wow fadeInUp" data-wow-delay=".4s">
-              <div class="flow-step-number">2</div>
-              <h5>Checkout Transaksi</h5>
-              <p class="text-slate-500">Kasir menambahkan material pesanan ke dalam keranjang, memasukkan jumlah pembayaran tunai, dan melakukan checkout transaksi penjualan.</p>
-            </div>
-          </div>
-          <div class="col-lg-4 col-md-12">
-            <div class="flow-step wow fadeInUp" data-wow-delay=".6s">
-              <div class="flow-step-number">3</div>
-              <h5>Pantau Pembukuan</h5>
-              <p class="text-slate-500">Owner atau Akuntan dapat langsung melihat postingan mutasi Debit-Kredit Jurnal Umum dan Buku Besar secara otomatis dan real-time.</p>
-            </div>
-          </div>
-        </div>
+  <section id="fitur" style="padding-top:0;">
+    <div class="container">
+      <div class="section-tag">Fitur Utama</div>
+      <h2 class="section-title">Satu Platform. Solusi Lengkap Toko Material.</h2>
+      <div class="modules-grid">
+        <article class="mod-card">
+          <div class="mod-thumb" style="background-image:url('Nova-Bootstrap5_beta1-1.0.0/assets/img/modules/kasir.jpg');"><div class="mod-badge">01</div></div>
+          <div class="mod-body"><h3>Kasir & Transaksi</h3><p>Transaksi cepat, cetak struk, dan pencatatan pembayaran tunai maupun non-tunai.</p><a class="mod-link" href="store.php">Lihat Modul →</a></div>
+        </article>
+        <article class="mod-card">
+          <div class="mod-thumb" style="background-image:url('Nova-Bootstrap5_beta1-1.0.0/assets/img/modules/stok.jpg');"><div class="mod-badge">02</div></div>
+          <div class="mod-body"><h3>Manajemen Stok</h3><p>Pantau semen, cat, besi, bata, dan material lain dengan kartu stok real-time.</p><a class="mod-link" href="dashboard.php">Lihat Modul →</a></div>
+        </article>
+        <article class="mod-card">
+          <div class="mod-thumb" style="background-image:url('Nova-Bootstrap5_beta1-1.0.0/assets/img/modules/supplier.jpg');"><div class="mod-badge">03</div></div>
+          <div class="mod-body"><h3>Manajemen Supplier</h3><p>Kelola pemasok, surat jalan, pembelian, dan riwayat pengiriman material.</p><a class="mod-link" href="dashboard.php">Lihat Modul →</a></div>
+        </article>
+        <article class="mod-card">
+          <div class="mod-thumb" style="background-image:url('Nova-Bootstrap5_beta1-1.0.0/assets/img/modules/grosir.jpg');"><div class="mod-badge">04</div></div>
+          <div class="mod-body"><h3>Harga Grosir & Diskon</h3><p>Atur harga bertingkat untuk kontraktor, tukang, dan pembelian partai besar.</p><a class="mod-link" href="store.php">Lihat Modul →</a></div>
+        </article>
+        <article class="mod-card">
+          <div class="mod-thumb" style="background-image:url('Nova-Bootstrap5_beta1-1.0.0/assets/img/modules/riwayat.jpg');"><div class="mod-badge">05</div></div>
+          <div class="mod-body"><h3>Riwayat Transaksi</h3><p>Telusuri nota, retur barang, dan status pembayaran kapan saja.</p><a class="mod-link" href="dashboard.php">Lihat Modul →</a></div>
+        </article>
+        <article class="mod-card">
+          <div class="mod-thumb" style="background-image:url('Nova-Bootstrap5_beta1-1.0.0/assets/img/modules/jurnal.jpg');"><div class="mod-badge">06</div></div>
+          <div class="mod-body"><h3>Jurnal Keuangan</h3><p>Posting jurnal otomatis, neraca, dan laba rugi tanpa rekap manual.</p><a class="mod-link" href="dashboard.php">Lihat Modul →</a></div>
+        </article>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- ========================= SECTION FAQ (NEW) ========================= -->
-    <section id="faq" class="pt-100 pb-100 bg-grey-custom">
-      <div class="container">
-        <div class="row justify-content-center">
-          <div class="col-xxl-6 col-xl-7 col-lg-8 col-md-10">
-            <div class="section-title text-center mb-60">
-              <span class="text-warning font-bold uppercase tracking-wider text-xs block mb-2">Tanya & Jawab</span>
-              <h3 class="mb-15">Pertanyaan yang Sering Diajukan</h3>
-              <p class="text-slate-500">Temukan jawaban cepat atas pertanyaan seputar fitur Point of Sales dan Akuntansi BuildTrust POS.</p>
-            </div>
-          </div>
+  <section id="edukasi" style="padding-top:0;">
+    <div class="container">
+      <div class="articles-head">
+        <div>
+          <div class="section-tag">Panduan & Update</div>
+          <h2 class="section-title" style="margin-bottom:0;">Edukasi & Tips Kelola Bisnis Bahan Bangunan</h2>
         </div>
-        <div class="row justify-content-center">
-          <div class="col-lg-10">
-            <div class="faq-wrapper">
-              <details class="faq-item wow fadeInUp" data-wow-delay=".1s">
-                <summary class="faq-question">Apakah sistem akuntansi jurnal berjalan secara otomatis?</summary>
-                <div class="faq-answer">
-                  Ya, sistem akuntansi BuildTrust POS dikonfigurasi secara real-time. Setiap transaksi checkout kasir yang berhasil diproses secara otomatis akan memposting data Debit-Kredit ganda ke tabel Jurnal Umum dan langsung dialokasikan ke Buku Besar.
-                </div>
-              </details>
-              
-              <details class="faq-item wow fadeInUp" data-wow-delay=".2s">
-                <summary class="faq-question">Apakah hak akses menu aplikasi kasir dibatasi?</summary>
-                <div class="faq-answer">
-                  Ya, aplikasi menggunakan pembatasan akses berbasis peran (RBAC). Kasir hanya diizinkan membuka menu kasir checkout. Owner hanya dapat melihat grafik dasbor, jurnal umum, dan buku besar. Administrator memiliki akses penuh termasuk pengelolaan master barang dan reset database.
-                </div>
-              </details>
-
-              <details class="faq-item wow fadeInUp" data-wow-delay=".3s">
-                <summary class="faq-question">Bagaimana log keamanan (Audit Trail) mencegah fraud?</summary>
-                <div class="faq-answer">
-                  Setiap operator kasir yang masuk, melakukan transaksi checkout, mengubah stok material, atau administrator yang membersihkan log akan terekam secara otomatis. Log merekam waktu server, operator aktif, aksi, dan status kepentingan keamanan secara permanen.
-                </div>
-              </details>
-
-              <details class="faq-item wow fadeInUp" data-wow-delay=".4s">
-                <summary class="faq-question">Bagaimana jika terjadi mati listrik atau koneksi gagal?</summary>
-                <div class="faq-answer">
-                  BuildTrust POS dirancang sebagai aplikasi intranet localhost yang andal. Selama server lokal XAMPP menyala di jaringan toko bangunan Anda, aplikasi kasir dapat diakses oleh perangkat gawai operator mana pun tanpa bergantung pada internet eksternal.
-                </div>
-              </details>
-            </div>
-          </div>
-        </div>
+        <a class="mod-link" href="dashboard.php">Lihat Semua Panduan →</a>
       </div>
-    </section>
-
-    <!-- ========================= footer style-4 start ========================= -->
-    <footer class="footer footer-style-4 bg-dark text-white pt-80 pb-50">
-      <div class="container">
-        <div class="widget-wrapper">
-          <div class="row">
-            <div class="col-xl-4 col-lg-4 col-md-6">
-              <div class="footer-widget wow fadeInUp" data-wow-delay=".2s">
-                <div class="logo mb-4">
-                  <h4 class="text-white font-black tracking-tight">BuildTrust<span>POS</span></h4>
-                </div>
-                <p class="desc text-slate-400 mb-4">Aplikasi kasir Point of Sales yang mensinkronkan transaksi penjualan material bangunan secara langsung dengan pembukuan jurnal akuntansi ganda.</p>
-                <ul class="socials d-flex gap-3">
-                  <li> <a href="#0" class="text-white hover:text-amber-500"> <i class="lni lni-facebook-filled"></i> </a> </li>
-                  <li> <a href="#0" class="text-white hover:text-amber-500"> <i class="lni lni-twitter-filled"></i> </a> </li>
-                  <li> <a href="#0" class="text-white hover:text-amber-500"> <i class="lni lni-instagram-filled"></i> </a> </li>
-                </ul>
-              </div>
-            </div>
-            <div class="col-xl-3 offset-xl-1 col-lg-2 col-md-6 col-sm-6">
-              <div class="footer-widget wow fadeInUp" data-wow-delay=".3s">
-                <h6 class="text-white mb-3">Tautan Pintas</h6>
-                <ul class="links list-unstyled">
-                  <li class="mb-2"> <a href="#home" class="text-slate-400 hover:text-amber-500 text-decoration-none">Beranda</a> </li>
-                  <li class="mb-2"> <a href="#feature" class="text-slate-400 hover:text-amber-500 text-decoration-none">Fitur POS</a> </li>
-                  <li class="mb-2"> <a href="#dashboard-preview" class="text-slate-400 hover:text-amber-500 text-decoration-none">Dashboard</a> </li>
-                  <li class="mb-2"> <a href="#flow" class="text-slate-400 hover:text-amber-500 text-decoration-none">Alur Kerja</a> </li>
-                  <li class="mb-2"> <a href="#faq" class="text-slate-400 hover:text-amber-500 text-decoration-none">FAQ</a> </li>
-                </ul>
-              </div>
-            </div>
-            <div class="col-xl-4 col-lg-3 col-md-6 col-sm-6">
-              <div class="footer-widget wow fadeInUp" data-wow-delay=".4s">
-                <h6 class="text-white mb-3">Profil Pengembang</h6>
-                <p class="text-slate-400 text-sm mb-2"><b>Kelompok 28 • D4 TI</b></p>
-                <ul class="list-unstyled text-slate-400 text-sm">
-                  <li class="mb-1">Kayla Aura S. (714250062)</li>
-                  <li class="mb-1">Amirah Fauziyyah T. (714250008)</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="copyright-wrapper border-top border-slate-800 pt-4 mt-5 text-center text-slate-500 text-xs">
-          <p>Design and Developed by <a href="https://uideck.com" rel="nofollow" target="_blank" class="text-slate-400 hover:text-amber-500 text-decoration-none">UIdeck</a>. Distributed by <a href="https://themewagon.com" target="_blank" class="text-slate-400 hover:text-amber-500 text-decoration-none">ThemeWagon</a>. Customized for BuildTrust POS.</p>
-        </div>
+      <div class="articles-grid">
+        <article class="art-card"><div class="art-thumb"></div><div class="art-body"><div class="art-date">29 Des 2026</div><h3>Tips Menyimpan Stok Semen di Gudang</h3><p>Hindari kelembapan lantai dan tumpukan berlebih agar semen tidak membatu.</p><a class="mod-link" href="dashboard.php">Baca Selengkapnya →</a></div></article>
+        <article class="art-card"><div class="art-thumb"></div><div class="art-body"><div class="art-date">16 Des 2026</div><h3>Mengatur Harga Grosir Bertingkat</h3><p>Strategi margin yang sehat untuk pelanggan kontraktor dan tukang tetap.</p><a class="mod-link" href="dashboard.php">Baca Selengkapnya →</a></div></article>
+        <article class="art-card"><div class="art-thumb"></div><div class="art-body"><div class="art-date">19 Des 2026</div><h3>Manfaat Jurnal Otomatis Toko Material</h3><p>Kurangi selisih kas dan percepat tutup buku bulanan tim keuangan.</p><a class="mod-link" href="dashboard.php">Baca Selengkapnya →</a></div></article>
       </div>
-    </footer>
-    <!-- ========================= footer style-4 end ========================= -->
+    </div>
+  </section>
 
-    <!-- ========================= scroll-top start ========================= -->
-    <a href="#" class="scroll-top"> <i class="lni lni-chevron-up"></i> </a>
-    <!-- ========================= scroll-top end ========================= -->
+  <section class="cta-banner">
+    <div class="container cta-inner">
+      <div>
+        <h2>Bersama BuildTrust POS, Kembangkan Bisnis Toko Material Anda</h2>
+        <p>Siap dipakai untuk operasional kasir harian, stok gudang, dan laporan keuangan.</p>
+      </div>
+      <a class="btn-gold" href="dashboard.php">Hubungi / Masuk →</a>
+    </div>
+  </section>
 
-    <!-- ========================= JS here ========================= -->
-    <script src="Nova-Bootstrap5_beta1-1.0.0/assets/js/bootstrap-5.0.0-beta1.min.js"></script>
-    <script src="Nova-Bootstrap5_beta1-1.0.0/assets/js/tiny-slider.js"></script>
-    <script src="Nova-Bootstrap5_beta1-1.0.0/assets/js/wow.min.js"></script>
-    <script src="Nova-Bootstrap5_beta1-1.0.0/assets/js/main.js"></script>
-  </body>
+  <footer>
+    <div class="container">
+      <div class="foot-grid">
+        <div>
+          <div class="brand" style="margin-bottom:10px;"><span class="brand-mark">BT</span><span>BUILDTRUST<small>POS & AKUNTANSI</small></span></div>
+          <p>Sistem kasir, inventaris, dan pencatatan keuangan untuk toko bahan bangunan.</p>
+        </div>
+        <div><h4>Navigasi</h4><ul><li><a href="index.php">Beranda</a></li><li><a href="#fitur">Fitur POS</a></li><li><a href="store.php">Katalog</a></li><li><a href="dashboard.php">Dashboard</a></li></ul></div>
+        <div><h4>Modul Sistem</h4><ul><li><a href="store.php">Kasir POS</a></li><li><a href="dashboard.php">Stok Material</a></li><li><a href="dashboard.php">Supplier</a></li><li><a href="dashboard.php">Jurnal</a></li></ul></div>
+        <div><h4>Sumber Daya</h4><ul><li><a href="#tentang">Tentang Kami</a></li><li><a href="#edukasi">Panduan</a></li><li><a href="dashboard.php">Bantuan</a></li></ul></div>
+        <div><h4>Kontak</h4><ul><li>Gudang BuildTrust POS</li><li>support@buildtrust-pos.local</li><li>Senin–Sabtu, 08.00–17.00</li></ul></div>
+      </div>
+      <div class="foot-bottom">
+        <span>© 2026 BuildTrust POS. All Rights Reserved.</span>
+        <span>Sitemap · Kebijakan Privasi</span>
+      </div>
+    </div>
+  </footer>
+</body>
 </html>
