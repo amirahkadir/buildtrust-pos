@@ -1989,13 +1989,7 @@ try {
             break;
 
         case 'clear_logs':
-            $pdo->beginTransaction();
-            $pdo->exec("TRUNCATE TABLE activity_logs");
-
-            $stmtLog = $pdo->prepare("INSERT INTO activity_logs (user, aksi, tipe) VALUES (?, ?, ?)");
-            $stmtLog->execute(['System Guard', 'Log sistem dibersihkan oleh ' . $_SESSION['nama'], 'info']);
-            
-            $pdo->commit();
+    case 'reset_jurnal':
 
             echo json_encode([
                 'status' => 'success',
@@ -2007,15 +2001,15 @@ try {
         case 'reset_jurnal':
             $pdo->beginTransaction();
 
-            // Matikan foreign key check agar bisa truncate aman
+            // Matikan foreign key check agar bisa hapus aman
             $pdo->exec("SET FOREIGN_KEY_CHECKS = 0");
-            $pdo->exec("TRUNCATE TABLE pengiriman_titipan_items");
-            $pdo->exec("TRUNCATE TABLE pengiriman_titipan");
-            $pdo->exec("TRUNCATE TABLE transaction_items");
-            $pdo->exec("TRUNCATE TABLE transactions");
-            $pdo->exec("TRUNCATE TABLE kasir_shifts");
-            $pdo->exec("TRUNCATE TABLE jurnal");
-            $pdo->exec("TRUNCATE TABLE activity_logs");
+            $pdo->exec("DELETE FROM pengiriman_titipan_items");
+            $pdo->exec("DELETE FROM pengiriman_titipan");
+            $pdo->exec("DELETE FROM transaction_items");
+            $pdo->exec("DELETE FROM transactions");
+            $pdo->exec("DELETE FROM kasir_shifts");
+            $pdo->exec("DELETE FROM jurnal");
+            $pdo->exec("DELETE FROM activity_logs");
             $pdo->exec("SET FOREIGN_KEY_CHECKS = 1");
 
             // Reset stok produk default
