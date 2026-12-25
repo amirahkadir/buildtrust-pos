@@ -23,6 +23,113 @@ function formatRupiah($angka) {
     return 'Rp ' . number_format($angka, 0, ',', '.');
 }
 
+// Helper memastikan kolom `gambar` ada di tabel `products` (Tahap 5)
+function ensureProductImageColumn($pdo) {
+    static $checked = false;
+    if ($checked) return;
+    $checked = true;
+    try {
+        $stmt = $pdo->query("SHOW COLUMNS FROM products LIKE 'gambar'");
+        if (!$stmt->fetch()) {
+            $pdo->exec("ALTER TABLE products ADD COLUMN gambar VARCHAR(255) DEFAULT NULL AFTER pilihan_warna");
+        }
+    } catch (Exception $e) {
+        // Abaikan jika tidak ada izin DDL; migrasi SQL tetap disediakan terpisah
+    }
+}
+
+// Helper validasi & simpan upload gambar produk ke uploads/products/ (JPG/JPEG/PNG/WEBP, maks 2MB)
+function handleProductImageUpload($fieldName = 'gambar') {
+    if (!isset($_FILES[$fieldName]) || $_FILES[$fieldName]['error'] === UPLOAD_ERR_NO_FILE) {
+        return null;
+    }
+
+    $file = $_FILES[$fieldName];
+    if ($file['error'] !== UPLOAD_ERR_OK) {
+        switch ($file['error']) {
+            case UPLOAD_ERR_INI_SIZE:
+            case UPLOAD_ERR_FORM_SIZE:
+                throw new Exception('Ukuran file gambar terlalu besar! Maksimal ukuran gambar adalah 2 MB.');
+            case UPLOAD_ERR_PARTIAL:
+                throw new Exception('Proses upload gambar terputus. Silakan coba lagi.');
+            default:
+                throw new Exception('Gagal mengunggah file gambar produk (kode error: ' . $file['error'] . ').');
+        }
+    }
+
+    $maxBytes = 2 * 1024 * 1024; // 2 MB
+    if ((int)$file['size'] <= 0 || (int)$file['size'] > $maxBytes) {
+        throw new Exception('Ukuran gambar produk melebihi batas maksimal 2 MB!');
+    }
+
+    $allowedExts = ['jpg', 'jpeg', 'png', 'webp'];
+    $origExt = strtolower(pathinfo($file['name'] ?? '', PATHINFO_EXTENSION));
+    if (!in_array($origExt, $allowedExts, true)) {
+        throw new Exception('Format gambar tidak didukung! Gunakan format JPG, JPEG, PNG, atau WEBP.');
+    }
+
+    $tmpPath = $file['tmp_name'];
+    if (!is_uploaded_file($tmpPath)) {
+        throw new Exception('File upload tidak valid.');
+    }
+
+    $allowedMimes = [
+        'image/jpeg' => 'jpg',
+        'image/png'  => 'png',
+        'image/webp' => 'webp',
+    ];
+    $detectedMime = '';
+    if (function_exists('finfo_open')) {
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        if ($finfo) {
+            $detectedMime = (string)finfo_file($finfo, $tmpPath);
+            finfo_close($finfo);
+        }
+    }
+    if (empty($detectedMime) && function_exists('mime_content_type')) {
+        $detectedMime = (string)mime_content_type($tmpPath);
+    }
+    if (!isset($allowedMimes[$detectedMime])) {
+        throw new Exception('Tipe file bukan gambar yang valid! Hanya file JPG, JPEG, PNG, dan WEBP yang diizinkan.');
+    }
+
+    if (@getimagesize($tmpPath) === false) {
+        throw new Exception('File gambar rusak atau tidak dapat dibaca sebagai gambar.');
+    }
+
+    $uploadDir = __DIR__ . '/uploads/products';
+    if (!is_dir($uploadDir)) {
+        if (!@mkdir($uploadDir, 0755, true) && !is_dir($uploadDir)) {
+            throw new Exception('Gagal membuat folder uploads/products/. Periksa izin direktori server.');
+        }
+    }
+
+    $safeExt = $origExt === 'jpeg' ? 'jpg' : $allowedMimes[$detectedMime];
+    $randomSuffix = function_exists('random_bytes') ? bin2hex(random_bytes(4)) : substr(md5(uniqid('', true)), 0, 8);
+    $fileName = 'prod_' . date('YmdHis') . '_' . $randomSuffix . '.' . $safeExt;
+    $destPath = $uploadDir . '/' . $fileName;
+
+    if (!move_uploaded_file($tmpPath, $destPath)) {
+        throw new Exception('Gagal menyimpan file gambar ke folder uploads/products/.');
+    }
+
+    return 'uploads/products/' . $fileName;
+}
+
+// Helper hapus file gambar lama secara aman (khusus file di uploads/products/)
+function deleteOldProductImage($relativePath) {
+    if (empty($relativePath) || !is_string($relativePath)) return;
+    $normalized = str_replace('\\', '/', trim($relativePath));
+    if (strpos($normalized, 'uploads/products/') !== 0 || strpos($normalized, '..') !== false) {
+        return;
+    }
+    $baseDir = realpath(__DIR__ . '/uploads/products');
+    $fullPath = realpath(__DIR__ . '/' . $normalized);
+    if ($baseDir && $fullPath && strpos($fullPath, $baseDir) === 0 && is_file($fullPath)) {
+        @unlink($fullPath);
+    }
+}
+
 // Helper menghitung faktor konversi satuan terhadap satuan utama produk
 function parseConversionFactor($product, $itemSatuan) {
     $factor = 1.0;
@@ -86,10 +193,12 @@ function getGlobalState($pdo) {
     // Map tipe data agar numerik (supaya JS membaca sebagai angka)
     foreach ($products as &$p) {
         $p['id'] = (int)$p['id'];
+        $p['kategori'] = trim($p['kategori'] ?? '');
         $p['harga'] = (int)$p['harga'];
         $p['harga_modal'] = isset($p['harga_modal']) ? (float)$p['harga_modal'] : 0.0;
         $p['stok'] = (float)$p['stok'];
         $p['minStok'] = (float)$p['min_stok']; // mapping min_stok ke minStok (mendukung desimal)
+        $p['gambar'] = !empty($p['gambar']) ? $p['gambar'] : null;
         $p['grosir'] = $grosirMap[$p['id']] ?? [];
         unset($p['min_stok']);
     }
@@ -995,6 +1104,8 @@ try {
             break;
 
         case 'add_product':
+            ensureProductImageColumn($pdo);
+
             $nama = trim($input['nama'] ?? '');
             $barcode = trim($input['barcode'] ?? '');
             $merk = trim($input['merk'] ?? '');
@@ -1017,16 +1128,25 @@ try {
 
             $pilihanWarnaDb = !empty($pilihanWarna) ? $pilihanWarna : null;
             $barcodeDb = !empty($barcode) ? $barcode : null;
+            $uploadedImagePath = handleProductImageUpload('gambar');
 
             $pdo->beginTransaction();
+            try {
+                $stmt = $pdo->prepare("INSERT INTO products (nama, barcode, merk, kategori, purchase_price, harga, harga_modal, satuan, stok, min_stok, konversi, pilihan_warna, gambar) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                $stmt->execute([$nama, $barcodeDb, $merk, $kategori, $hargaModal, $harga, $hargaModal, $satuan, $stok, $minStok, $konversi, $pilihanWarnaDb, $uploadedImagePath]);
 
-            $stmt = $pdo->prepare("INSERT INTO products (nama, barcode, merk, kategori, harga, harga_modal, satuan, stok, min_stok, konversi, pilihan_warna) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-            $stmt->execute([$nama, $barcodeDb, $merk, $kategori, $harga, $hargaModal, $satuan, $stok, $minStok, $konversi, $pilihanWarnaDb]);
+                $stmtLog = $pdo->prepare("INSERT INTO activity_logs (user, aksi, tipe) VALUES (?, ?, ?)");
+                $imgNote = $uploadedImagePath ? ', dengan foto produk' : '';
+                $stmtLog->execute([$_SESSION['nama'], "Berhasil menambah material baru: {$nama} (Harga Modal: " . formatRupiah($hargaModal) . ", Stok: {$stok} {$satuan}{$imgNote})", 'sukses']);
 
-            $stmtLog = $pdo->prepare("INSERT INTO activity_logs (user, aksi, tipe) VALUES (?, ?, ?)");
-            $stmtLog->execute([$_SESSION['nama'], "Berhasil menambah material baru: {$nama} (Harga Modal: " . formatRupiah($hargaModal) . ", Stok: {$stok} {$satuan})", 'sukses']);
-
-            $pdo->commit();
+                $pdo->commit();
+            } catch (Exception $e) {
+                if ($pdo->inTransaction()) $pdo->rollBack();
+                if ($uploadedImagePath) {
+                    deleteOldProductImage($uploadedImagePath);
+                }
+                throw $e;
+            }
 
             echo json_encode([
                 'status' => 'success',
@@ -1036,6 +1156,8 @@ try {
             break;
 
         case 'update_product':
+            ensureProductImageColumn($pdo);
+
             $prodId = (int)($input['id'] ?? 0);
             $nama = trim($input['nama'] ?? '');
             $barcode = trim($input['barcode'] ?? '');
@@ -1048,9 +1170,17 @@ try {
             $minStok = round((float)($input['minStok'] ?? $input['min_stok'] ?? 0), 2);
             $konversi = trim($input['konversi'] ?? '');
             $pilihanWarna = trim($input['pilihan_warna'] ?? '');
+            $hapusGambar = !empty($input['hapus_gambar']) && ($input['hapus_gambar'] === '1' || $input['hapus_gambar'] === 1 || $input['hapus_gambar'] === true || $input['hapus_gambar'] === 'true');
 
             if ($prodId <= 0 || empty($nama) || empty($merk) || empty($kategori) || $harga <= 0 || $hargaModal < 0 || empty($satuan) || $stok < 0 || $minStok < 0) {
                 throw new Exception('Input pembaruan data produk tidak valid!');
+            }
+
+            $stmtExisting = $pdo->prepare("SELECT id, gambar FROM products WHERE id = ?");
+            $stmtExisting->execute([$prodId]);
+            $existingProd = $stmtExisting->fetch();
+            if (!$existingProd) {
+                throw new Exception('Material yang ingin diubah tidak ditemukan!');
             }
 
             if (empty($konversi)) {
@@ -1059,16 +1189,38 @@ try {
 
             $pilihanWarnaDb = !empty($pilihanWarna) ? $pilihanWarna : null;
             $barcodeDb = !empty($barcode) ? $barcode : null;
+            $oldImagePath = $existingProd['gambar'] ?? null;
+            $newImagePath = handleProductImageUpload('gambar');
+
+            if ($newImagePath !== null) {
+                $finalImagePath = $newImagePath;
+            } elseif ($hapusGambar) {
+                $finalImagePath = null;
+            } else {
+                $finalImagePath = $oldImagePath;
+            }
 
             $pdo->beginTransaction();
+            try {
+                $stmt = $pdo->prepare("UPDATE products SET nama = ?, barcode = ?, merk = ?, kategori = ?, purchase_price = ?, harga = ?, harga_modal = ?, satuan = ?, stok = ?, min_stok = ?, konversi = ?, pilihan_warna = ?, gambar = ? WHERE id = ?");
+                $stmt->execute([$nama, $barcodeDb, $merk, $kategori, $hargaModal, $harga, $hargaModal, $satuan, $stok, $minStok, $konversi, $pilihanWarnaDb, $finalImagePath, $prodId]);
 
-            $stmt = $pdo->prepare("UPDATE products SET nama = ?, barcode = ?, merk = ?, kategori = ?, harga = ?, harga_modal = ?, satuan = ?, stok = ?, min_stok = ?, konversi = ?, pilihan_warna = ? WHERE id = ?");
-            $stmt->execute([$nama, $barcodeDb, $merk, $kategori, $harga, $hargaModal, $satuan, $stok, $minStok, $konversi, $pilihanWarnaDb, $prodId]);
+                $stmtLog = $pdo->prepare("INSERT INTO activity_logs (user, aksi, tipe) VALUES (?, ?, ?)");
+                $stmtLog->execute([$_SESSION['nama'], "Memperbarui material: {$nama} (Harga Modal: " . formatRupiah($hargaModal) . ", Stok: {$stok} {$satuan})", 'info']);
 
-            $stmtLog = $pdo->prepare("INSERT INTO activity_logs (user, aksi, tipe) VALUES (?, ?, ?)");
-            $stmtLog->execute([$_SESSION['nama'], "Memperbarui material: {$nama} (Harga Modal: " . formatRupiah($hargaModal) . ", Stok: {$stok} {$satuan})", 'info']);
+                $pdo->commit();
+            } catch (Exception $e) {
+                if ($pdo->inTransaction()) $pdo->rollBack();
+                if ($newImagePath) {
+                    deleteOldProductImage($newImagePath);
+                }
+                throw $e;
+            }
 
-            $pdo->commit();
+            // Hapus gambar lama jika diganti gambar baru atau dihapus secara eksplisit
+            if ($oldImagePath && ($newImagePath !== null || $hapusGambar)) {
+                deleteOldProductImage($oldImagePath);
+            }
 
             echo json_encode([
                 'status' => 'success',

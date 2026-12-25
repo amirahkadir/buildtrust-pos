@@ -17,142 +17,247 @@
 
   <style>
     :root {
-      --bt-navy: #111827;
-      --bt-navy-soft: #1f2937;
-      --bt-amber: #f59e0b;
-      --bt-amber-dark: #d97706;
-      --bt-bg: #f3f4f6;
-      --bt-text: #111827;
-      --bt-muted: #6b7280;
+      --navy-950: #08172b;
+      --navy-900: #0f294a;
+      --navy-800: #163863;
+      --gold-500: #d99b26;
+      --gold-400: #eab338;
+      --bg-page: #f4f6f9;
+      --surface: #ffffff;
+      --text-main: #0f294a;
+      --text-muted: #5a6778;
+      --border: #e3e8ef;
+
+      /* Alias kompatibel dengan class utilitas existing */
+      --bt-navy: var(--navy-950);
+      --bt-navy-soft: var(--navy-900);
+      --bt-amber: var(--gold-500);
+      --bt-amber-light: var(--gold-400);
+      --bt-bg: var(--bg-page);
+      --bt-text: var(--text-main);
+      --bt-muted: var(--text-muted);
     }
 
     body {
       font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-      background-color: var(--bt-bg);
-      color: var(--bt-text);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.6;
     }
 
-    .bg-navy { background-color: var(--bt-navy) !important; }
-    .text-navy { color: var(--bt-navy) !important; }
-    .text-amber { color: var(--bt-amber) !important; }
-    .bg-amber { background-color: var(--bt-amber) !important; }
+    .bg-navy { background-color: var(--navy-950) !important; }
+    .text-navy { color: var(--navy-900) !important; }
+    .text-amber { color: var(--gold-400) !important; }
+    .bg-amber { background-color: var(--gold-500) !important; }
 
+    /* Tombol utama emas — seragam dengan .btn-gold di index.php */
     .btn-amber {
-      background-color: var(--bt-amber);
-      color: var(--bt-navy);
+      background-color: var(--gold-500);
+      color: var(--navy-950);
       font-weight: 700;
-      border: 1px solid var(--bt-amber);
-      transition: all 0.2s ease;
+      border: none;
+      border-radius: 7px;
+      transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
     }
-    .btn-amber:hover {
-      background-color: var(--bt-amber-dark);
-      border-color: var(--bt-amber-dark);
-      color: #ffffff;
+    .btn-amber:hover,
+    .btn-amber:focus {
+      background-color: var(--gold-400);
+      color: var(--navy-950);
       transform: translateY(-1px);
+      box-shadow: 0 8px 18px rgba(217, 155, 38, 0.28);
+    }
+
+    /* Tombol sekunder outline terang — seragam dengan .btn-outline-light di index.php */
+    .btn-outline-store {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+      font-weight: 600;
+      border-radius: 7px;
+      transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+    }
+    .btn-outline-store:hover,
+    .btn-outline-store:focus {
+      border-color: var(--gold-400);
+      color: var(--gold-400);
+      background: rgba(234, 179, 56, 0.08);
     }
 
     .btn-navy {
-      background-color: var(--bt-navy);
+      background-color: var(--navy-900);
       color: #ffffff;
       font-weight: 700;
-      border: 1px solid var(--bt-navy);
+      border: 1px solid var(--navy-900);
+      border-radius: 7px;
       transition: all 0.2s ease;
     }
-    .btn-navy:hover {
-      background-color: var(--bt-amber);
-      border-color: var(--bt-amber);
-      color: var(--bt-navy);
+    .btn-navy:hover,
+    .btn-navy:focus {
+      background-color: var(--gold-500);
+      border-color: var(--gold-500);
+      color: var(--navy-950);
     }
 
-    /* Navbar */
+    /* Brand Logo — seragam dengan .brand & .brand-mark di index.php */
+    .bt-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: #ffffff;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-decoration: none;
+      line-height: 1.15;
+    }
+    .bt-brand:hover { color: #ffffff; }
+    .bt-brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 2px solid var(--gold-400);
+      display: grid;
+      place-items: center;
+      color: var(--gold-400);
+      font-size: 15px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .bt-brand small {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--gold-400);
+      letter-spacing: 1.4px;
+      margin-top: -1px;
+    }
+
+    /* Navbar — seragam dengan .topbar di index.php */
     .store-navbar {
-      background-color: var(--bt-navy);
-      border-bottom: 2px solid var(--bt-amber);
-      box-shadow: 0 8px 24px rgba(17, 24, 39, 0.2);
+      background: rgba(11, 31, 58, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 24px rgba(8, 23, 43, 0.22);
+    }
+    .store-search-addon {
+      background-color: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-right: none;
+      color: var(--gold-400);
     }
     .store-search-input {
-      background-color: #1f2937;
-      border: 1px solid #374151;
+      background-color: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-left: none;
       color: #ffffff;
       font-size: 0.875rem;
     }
-    .store-search-input::placeholder { color: #9ca3af; }
+    .store-search-input::placeholder { color: rgba(255, 255, 255, 0.58); }
     .store-search-input:focus {
       background-color: #ffffff;
-      color: var(--bt-navy);
-      border-color: var(--bt-amber);
-      box-shadow: 0 0 0 0.2rem rgba(245, 158, 11, 0.25);
+      color: var(--navy-900);
+      border-color: var(--gold-400);
+      box-shadow: 0 0 0 0.2rem rgba(234, 179, 56, 0.25);
     }
 
-    /* Hero */
+    /* Hero — seragam dengan .hero di index.php + overlay hero.jpg */
     .hero-store {
-      background: linear-gradient(135deg, #111827 0%, #1e293b 65%, #0f172a 100%);
+      background:
+        linear-gradient(90deg, rgba(8, 23, 43, 0.95) 0%, rgba(15, 41, 74, 0.86) 54%, rgba(15, 41, 74, 0.42) 100%),
+        url("assets/img/hero.jpg") center/cover no-repeat,
+        var(--navy-900);
       color: #ffffff;
       position: relative;
       overflow: hidden;
     }
-    .hero-store::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background-image: radial-gradient(rgba(245, 158, 11, 0.14) 1px, transparent 1px);
-      background-size: 24px 24px;
-      pointer-events: none;
-    }
     .hero-inner { position: relative; z-index: 2; }
+    .hero-kicker {
+      color: var(--gold-400);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .hero-store h1 {
+      font-size: clamp(30px, 4vw, 44px);
+      line-height: 1.15;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
 
     .info-pill-card {
-      background: rgba(255, 255, 255, 0.06);
+      background: rgba(8, 23, 43, 0.76);
+      backdrop-filter: blur(8px);
       border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 16px;
-      padding: 16px;
+      border-radius: 12px;
+      padding: 18px;
       height: 100%;
+      box-shadow: 0 12px 28px rgba(8, 23, 43, 0.22);
+    }
+    .info-pill-ico {
+      width: 40px;
+      height: 40px;
+      border-radius: 9px;
+      border: 1px solid rgba(234, 179, 56, 0.45);
+      color: var(--gold-400);
+      display: inline-grid;
+      place-items: center;
+      font-size: 1.1rem;
+      margin-bottom: 10px;
+    }
+
+    .section-tag-store {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--gold-500);
     }
 
     /* Category chips */
     .cat-chip {
-      border-radius: 999px;
+      border-radius: 8px;
       font-size: 0.82rem;
       font-weight: 700;
       padding: 0.45rem 1.05rem;
-      border: 1px solid #d1d5db;
-      background: #ffffff;
-      color: #374151;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
       transition: all 0.2s ease;
       white-space: nowrap;
     }
     .cat-chip:hover {
-      border-color: var(--bt-amber);
-      color: var(--bt-navy);
+      border-color: var(--gold-500);
+      color: var(--navy-900);
     }
     .cat-chip.active {
-      background-color: var(--bt-navy);
-      border-color: var(--bt-navy);
-      color: var(--bt-amber);
-      box-shadow: 0 4px 12px rgba(17, 24, 39, 0.15);
+      background-color: var(--navy-950);
+      border-color: var(--navy-950);
+      color: var(--gold-400);
+      box-shadow: 0 6px 14px rgba(8, 23, 43, 0.16);
     }
 
-    /* Product Cards */
+    /* Product Cards — seragam dengan .card / .mod-card di index.php */
     .product-card {
-      border: 1px solid #e5e7eb;
-      border-radius: 18px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
       overflow: hidden;
-      background: #ffffff;
+      background: var(--surface);
       transition: all 0.25s ease;
       height: 100%;
       display: flex;
       flex-direction: column;
+      box-shadow: 0 6px 20px rgba(15, 41, 74, 0.04);
     }
     .product-card:hover {
-      transform: translateY(-5px);
-      border-color: var(--bt-amber);
-      box-shadow: 0 18px 34px rgba(17, 24, 39, 0.08);
+      transform: translateY(-4px);
+      border-color: var(--gold-500);
+      box-shadow: 0 18px 34px rgba(15, 41, 74, 0.1);
     }
     .product-thumb {
       height: 165px;
       position: relative;
       overflow: hidden;
-      background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+      background: linear-gradient(135deg, #eef2f7 0%, #dce3ec 100%);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -165,14 +270,14 @@
     .placeholder-icon-wrap {
       width: 68px;
       height: 68px;
-      border-radius: 18px;
-      background: #111827;
-      color: #f59e0b;
+      border-radius: 14px;
+      background: var(--navy-950);
+      color: var(--gold-400);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 1.9rem;
-      box-shadow: 0 10px 24px rgba(17, 24, 39, 0.15);
+      box-shadow: 0 10px 24px rgba(8, 23, 43, 0.18);
     }
     .swatch-dot {
       width: 20px;
@@ -183,9 +288,9 @@
       transition: transform 0.15s ease;
     }
     .swatch-dot.active {
-      border-color: #f59e0b;
+      border-color: var(--gold-500);
       transform: scale(1.18);
-      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
+      box-shadow: 0 0 0 2px rgba(217, 155, 38, 0.35);
     }
 
     /* Stepper tracking */
@@ -204,17 +309,24 @@
       font-size: 0.85rem;
       font-weight: 800;
       background: #e5e7eb;
-      color: #6b7280;
+      color: var(--text-muted);
     }
     .track-step.done .track-dot {
       background: #10b981;
       color: #ffffff;
     }
     .track-step.current .track-dot {
-      background: #f59e0b;
-      color: #111827;
-      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.25);
+      background: var(--gold-500);
+      color: var(--navy-950);
+      box-shadow: 0 0 0 4px rgba(217, 155, 38, 0.25);
     }
+
+    .store-footer {
+      background: var(--navy-950);
+      color: rgba(255, 255, 255, 0.78);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .store-footer a:hover { color: var(--gold-400) !important; }
   </style>
 </head>
 <body>
@@ -222,15 +334,13 @@
   <!-- ========================= STICKY NAVBAR ========================= -->
   <nav class="navbar navbar-expand-lg navbar-dark store-navbar sticky-top py-3">
     <div class="container">
-      <a class="navbar-brand fw-bold d-flex align-items-center gap-2 fs-4" href="store.php">
-        <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-amber text-navy" style="width:38px;height:38px;">
-          <i class="bi bi-hammer fs-5"></i>
-        </span>
-        <span>BuildTrust<span class="text-amber">Store</span></span>
+      <a class="bt-brand" href="index.php">
+        <span class="bt-brand-mark">BT</span>
+        <span>BUILDTRUST<small>STORE &amp; KATALOG</small></span>
       </a>
 
       <div class="d-flex align-items-center gap-2 d-lg-none">
-        <button class="btn btn-amber btn-sm position-relative rounded-pill px-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#cartOffcanvas">
+        <button class="btn btn-amber btn-sm position-relative px-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#cartOffcanvas">
           <i class="bi bi-cart3"></i>
           <span id="store-cart-badge-mobile" class="badge rounded-pill bg-navy text-amber ms-1">0</span>
         </button>
@@ -243,24 +353,24 @@
         <!-- Search bar real-time -->
         <div class="mx-lg-4 my-2 my-lg-0 flex-grow-1" style="max-width: 440px;">
           <div class="input-group">
-            <span class="input-group-text bg-dark border-secondary text-amber"><i class="bi bi-search"></i></span>
+            <span class="input-group-text store-search-addon"><i class="bi bi-search"></i></span>
             <input type="text" id="store-search" oninput="renderStoreCatalog()" class="form-control store-search-input" placeholder="Cari semen, pipa, cat, besi, atau alat bangunan..." />
           </div>
         </div>
 
         <div class="d-flex flex-wrap align-items-center gap-2 ms-lg-auto">
-          <button type="button" class="btn btn-outline-light btn-sm rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#trackOrderModal">
+          <button type="button" class="btn btn-outline-store btn-sm px-3 py-2" data-bs-toggle="modal" data-bs-target="#trackOrderModal">
             <i class="bi bi-geo-alt-fill text-amber me-1"></i> Lacak Pesanan
           </button>
 
-          <button class="btn btn-amber btn-sm rounded-pill px-3 d-none d-lg-inline-flex align-items-center gap-1" type="button" data-bs-toggle="offcanvas" data-bs-target="#cartOffcanvas">
+          <button class="btn btn-amber btn-sm px-3 py-2 d-none d-lg-inline-flex align-items-center gap-1" type="button" data-bs-toggle="offcanvas" data-bs-target="#cartOffcanvas">
             <i class="bi bi-cart3 fs-6"></i>
             <span>Keranjang</span>
             <span id="store-cart-badge" class="badge rounded-pill bg-navy text-amber ms-1">0</span>
           </button>
 
-          <a href="index.php" class="btn btn-outline-warning btn-sm rounded-pill px-3 fw-bold">
-            <i class="bi bi-person-badge me-1"></i> Login Staff / Kasir
+          <a href="index.php" class="btn btn-outline-store btn-sm px-3 py-2">
+            <i class="bi bi-person-badge text-amber me-1"></i> Login Staff / Kasir
           </a>
         </div>
       </div>
@@ -269,23 +379,23 @@
 
   <!-- ========================= HERO / LANDING SECTION ========================= -->
   <section class="hero-store py-5">
-    <div class="container hero-inner py-lg-3">
+    <div class="container hero-inner py-lg-4">
       <div class="row align-items-center g-4">
         <div class="col-lg-7">
-          <span class="badge bg-amber text-navy fw-bold px-3 py-2 rounded-pill mb-3">
-            <i class="bi bi-patch-check-fill me-1"></i> TOKO BAHAN BANGUNAN RESMI &bull; STOK REAL-TIME
-          </span>
-          <h1 class="display-5 fw-extrabold mb-3" style="font-weight:800;letter-spacing:-0.02em;">
+          <div class="hero-kicker mb-2">
+            <i class="bi bi-patch-check-fill me-1"></i> Toko Bahan Bangunan Resmi &bull; Stok Real-Time
+          </div>
+          <h1 class="mb-3">
             Belanja Material Bangunan <span class="text-amber">Dari Rumah &amp; Proyek</span> Lebih Mudah
           </h1>
-          <p class="text-light opacity-75 mb-4 fs-6">
+          <p class="mb-4" style="color: rgba(255,255,255,0.84); font-size: 15.5px;">
             Pesan semen, besi beton, pipa PVC, cat tembok, hingga perkakas tukang secara online langsung dari gudang <strong>Toko Bangunan BuildTrust</strong>. Bisa beli eceran desimal, harga grosir otomatis, dan layanan antar langsung ke lokasi proyek.
           </p>
           <div class="d-flex flex-wrap gap-3">
-            <a href="#katalog-section" class="btn btn-amber btn-lg rounded-3 px-4">
-              <i class="bi bi-grid-fill me-2"></i>Lihat Katalog Material
+            <a href="#katalog-section" class="btn btn-amber px-4 py-2.5">
+              <i class="bi bi-grid-fill me-2"></i>Lihat Katalog Material &rarr;
             </a>
-            <button type="button" class="btn btn-outline-light btn-lg rounded-3 px-4 fw-semibold" data-bs-toggle="modal" data-bs-target="#trackOrderModal">
+            <button type="button" class="btn btn-outline-store px-4 py-2.5" data-bs-toggle="modal" data-bs-target="#trackOrderModal">
               <i class="bi bi-search me-2 text-amber"></i>Lacak Status Pesanan
             </button>
           </div>
@@ -295,30 +405,30 @@
           <div class="row g-3">
             <div class="col-6">
               <div class="info-pill-card">
-                <i class="bi bi-clock-fill text-amber fs-4 mb-2 d-block"></i>
+                <div class="info-pill-ico"><i class="bi bi-clock-fill"></i></div>
                 <h6 class="fw-bold mb-1 text-white">Jam Operasional</h6>
-                <p class="small text-light opacity-75 mb-0">Senin – Sabtu: 07.30 – 17.00<br />Minggu: 08.00 – 14.00 WIB</p>
+                <p class="small mb-0" style="color:rgba(255,255,255,0.74);">Senin – Sabtu: 07.30 – 17.00<br />Minggu: 08.00 – 14.00 WIB</p>
               </div>
             </div>
             <div class="col-6">
               <div class="info-pill-card">
-                <i class="bi bi-truck text-amber fs-4 mb-2 d-block"></i>
+                <div class="info-pill-ico"><i class="bi bi-truck"></i></div>
                 <h6 class="fw-bold mb-1 text-white">Layanan Antar Proyek</h6>
-                <p class="small text-light opacity-75 mb-0">Armada Pick-up &amp; Engkel siap antar ke rumah atau lokasi proyek Anda.</p>
+                <p class="small mb-0" style="color:rgba(255,255,255,0.74);">Armada Pick-up &amp; Engkel siap antar ke rumah atau lokasi proyek Anda.</p>
               </div>
             </div>
             <div class="col-6">
               <div class="info-pill-card">
-                <i class="bi bi-tags-fill text-amber fs-4 mb-2 d-block"></i>
+                <div class="info-pill-ico"><i class="bi bi-tags-fill"></i></div>
                 <h6 class="fw-bold mb-1 text-white">Harga Grosir Otomatis</h6>
-                <p class="small text-light opacity-75 mb-0">Beli banyak langsung dapat potongan harga grosir bertingkat otomatis.</p>
+                <p class="small mb-0" style="color:rgba(255,255,255,0.74);">Beli banyak langsung dapat potongan harga grosir bertingkat otomatis.</p>
               </div>
             </div>
             <div class="col-6">
               <div class="info-pill-card">
-                <i class="bi bi-geo-alt-fill text-amber fs-4 mb-2 d-block"></i>
+                <div class="info-pill-ico"><i class="bi bi-geo-alt-fill"></i></div>
                 <h6 class="fw-bold mb-1 text-white">Lokasi Toko</h6>
-                <p class="small text-light opacity-75 mb-0">Jl. Raya Sariwangi No. 10, Bandung<br />WA: 0823-9806-1620</p>
+                <p class="small mb-0" style="color:rgba(255,255,255,0.74);">Jl. Raya Sariwangi No. 10, Bandung<br />WA: 0823-9806-1620</p>
               </div>
             </div>
           </div>
@@ -332,9 +442,9 @@
     <div class="container">
       <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
         <div>
-          <span class="text-uppercase fw-bold small text-amber" style="letter-spacing:0.08em;">Katalog Material Real-Time</span>
+          <span class="section-tag-store d-block mb-1">Katalog Material Real-Time</span>
           <h2 class="fw-extrabold text-navy mb-1" style="font-weight:800;">Pilih Kebutuhan Bangunan Anda</h2>
-          <p class="text-muted small mb-0">Stok terhubung langsung dengan gudang BuildTrust POS. Mendukung pembelian eceran desimal &amp; grosir.</p>
+          <p class="small mb-0" style="color:var(--text-muted);">Stok terhubung langsung dengan gudang BuildTrust POS. Mendukung pembelian eceran desimal &amp; grosir.</p>
         </div>
         <div class="text-md-end">
           <span id="catalog-count-label" class="badge bg-white text-navy border px-3 py-2 rounded-pill fw-bold shadow-sm">
@@ -359,15 +469,20 @@
   </section>
 
   <!-- ========================= FOOTER ========================= -->
-  <footer class="bg-navy text-light py-4 mt-5 border-top border-warning border-2">
+  <footer class="store-footer py-4 mt-5">
     <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-3 small">
-      <div>
-        <strong class="text-white">BuildTrust<span class="text-amber">Store</span></strong> &bull; Jl. Raya Sariwangi No. 10, Bandung &bull; Telp/WA: 0823-9806-1620
+      <div class="d-flex align-items-center gap-3 flex-wrap">
+        <a class="bt-brand" href="index.php">
+          <span class="bt-brand-mark" style="width:28px;height:28px;font-size:12px;">BT</span>
+          <span style="font-size:13.5px;">BUILDTRUST<small style="font-size:9px;">STORE &amp; KATALOG</small></span>
+        </a>
+        <span>&bull; Jl. Raya Sariwangi No. 10, Bandung &bull; Telp/WA: 0823-9806-1620</span>
       </div>
       <div class="d-flex gap-3">
+        <a href="index.php" class="text-light text-decoration-none opacity-75">Beranda</a>
         <a href="#katalog-section" class="text-light text-decoration-none opacity-75">Katalog</a>
         <a href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#trackOrderModal" class="text-light text-decoration-none opacity-75">Lacak Pesanan</a>
-        <a href="index.php" class="text-amber text-decoration-none fw-bold">Portal Staff / Kasir</a>
+        <a href="dashboard.php" class="text-amber text-decoration-none fw-bold">Portal Staff / Kasir</a>
       </div>
     </div>
   </footer>
@@ -609,14 +724,39 @@
       el.addEventListener('hidden.bs.toast', () => el.remove());
     }
 
+    function getCategoryFallbackImage(kat) {
+      const k = (kat || '').trim().toLowerCase();
+      if (k.includes('semen')) return 'assets/img/categories/semen.jpg';
+      if (k.includes('besi')) return 'assets/img/categories/besi.jpg';
+      if (k === 'cat' || k.includes('cat ')) return 'assets/img/categories/cat.jpg';
+      if (k.includes('pipa')) return 'assets/img/categories/pipa.jpg';
+      if (k.includes('kayu')) return 'assets/img/categories/kayu.jpg';
+      if (k.includes('alat')) return 'assets/img/categories/alat-bangunan.jpg';
+      if (k.includes('keramik') || k.includes('lantai')) return 'assets/img/categories/keramik-lantai.jpg';
+      if (k.includes('listrik')) return 'assets/img/categories/kelistrikan.jpg';
+      if (k.includes('atap') || k.includes('plafon')) return 'assets/img/categories/atap-plafon.jpg';
+      if (k.includes('pintu') || k.includes('sanitasi')) return 'assets/img/categories/pintu-sanitasi.jpg';
+      if (k.includes('kaca') || k.includes('aluminium')) return 'assets/img/categories/kaca-aluminium.jpg';
+      if (k.includes('safety') || k.includes('k3')) return 'assets/img/categories/safety-k3.jpg';
+      if (k.includes('perekat') || k.includes('chemical')) return 'assets/img/categories/perekat-chemical.jpg';
+      return 'assets/img/categories/default.jpg';
+    }
+
     function getCategoryIcon(kat) {
-      const k = (kat || '').toLowerCase();
+      const k = (kat || '').trim().toLowerCase();
       if (k.includes('semen')) return 'bi-bricks';
-      if (k.includes('cat')) return 'bi-paint-bucket';
+      if (k === 'cat' || k.includes('cat ')) return 'bi-paint-bucket';
       if (k.includes('pipa')) return 'bi-bezier2';
       if (k.includes('besi')) return 'bi-sliders2-vertical';
       if (k.includes('kayu')) return 'bi-layers-fill';
       if (k.includes('alat')) return 'bi-tools';
+      if (k.includes('keramik') || k.includes('lantai')) return 'bi-grid-3x3-gap-fill';
+      if (k.includes('listrik')) return 'bi-lightning-charge-fill';
+      if (k.includes('atap') || k.includes('plafon')) return 'bi-house-fill';
+      if (k.includes('pintu') || k.includes('sanitasi')) return 'bi-door-open-fill';
+      if (k.includes('kaca') || k.includes('aluminium')) return 'bi-window-split';
+      if (k.includes('safety') || k.includes('k3')) return 'bi-shield-fill-check';
+      if (k.includes('perekat') || k.includes('chemical')) return 'bi-droplet-half';
       return 'bi-box-seam-fill';
     }
 
@@ -725,10 +865,10 @@
       }
 
       grid.innerHTML = filtered.map(p => {
-        const thumbHtml = p.gambar
-          ? `<img src="${p.gambar}" alt="${p.nama}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
-             <div class="placeholder-icon-wrap" style="display:none;"><i class="bi ${getCategoryIcon(p.kategori)}"></i></div>`
-          : `<div class="placeholder-icon-wrap"><i class="bi ${getCategoryIcon(p.kategori)}"></i></div>`;
+        const fallbackImg = getCategoryFallbackImage(p.kategori);
+        const safeAlt = (p.nama || '').replace(/"/g, '&quot;');
+        const imgSrc = (p.gambar && String(p.gambar).trim() !== '') ? String(p.gambar).trim() : fallbackImg;
+        const thumbHtml = `<img src="${imgSrc}" alt="${safeAlt}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}';" />`;
 
         let grosirBadge = '';
         if (Array.isArray(p.grosir) && p.grosir.length > 0) {
@@ -1333,5 +1473,29 @@
       loadPublicProducts();
     });
   </script>
+
+  <?php
+    $bt_chat_role = 'customer';
+    include 'chat_widget.php';
+  ?>
+  <style>
+    #bt-chat-fab {
+      position: fixed !important;
+      bottom: 20px !important;
+      right: 20px !important;
+      z-index: 9999 !important;
+      background: var(--navy-950, #08172b) !important;
+      border: 1.5px solid var(--gold-400, #eab338) !important;
+    }
+    #bt-chat-fab:hover {
+      background: var(--navy-900, #0f294a) !important;
+    }
+    #bt-chat-box {
+      position: fixed !important;
+      bottom: 76px !important;
+      right: 20px !important;
+      z-index: 10000 !important;
+    }
+  </style>
 </body>
 </html>

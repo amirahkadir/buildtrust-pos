@@ -15,9 +15,51 @@
     <script src="<?= htmlspecialchars(MIDTRANS_SNAP_JS_URL) ?>" data-client-key="<?= htmlspecialchars(MIDTRANS_CLIENT_KEY) ?>"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
-        body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
+        :root {
+            --navy-950: #08172b;
+            --navy-900: #0f294a;
+            --navy-800: #163863;
+            --gold-500: #d99b26;
+            --gold-400: #eab338;
+            --bg-page: #f4f6f9;
+            --surface: #ffffff;
+            --text-main: #0f294a;
+            --text-muted: #5a6778;
+            --border: #e3e8ef;
         }
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-main);
+        }
+        /* Penyelarasan tema Navy & Gold konsisten dengan index.php & store.php */
+        .bt-sidebar {
+            background: linear-gradient(180deg, var(--navy-950) 0%, var(--navy-900) 100%) !important;
+            border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+        }
+        .bt-brand-mark {
+            width: 38px;
+            height: 38px;
+            border-radius: 9px;
+            border: 2px solid var(--gold-400);
+            display: grid;
+            place-items: center;
+            color: var(--gold-400);
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            flex-shrink: 0;
+            background: rgba(234, 179, 56, 0.06);
+        }
+        .bg-slate-900 { background-color: var(--navy-950) !important; }
+        .bg-slate-950 { background-color: var(--navy-950) !important; }
+        .text-slate-900 { color: var(--navy-900) !important; }
+        .bg-amber-500 { background-color: var(--gold-500) !important; }
+        .hover\:bg-amber-600:hover,
+        .hover\:bg-amber-500:hover { background-color: var(--gold-400) !important; }
+        .text-amber-500 { color: var(--gold-500) !important; }
+        .text-amber-400 { color: var(--gold-400) !important; }
+        .border-amber-500 { border-color: var(--gold-500) !important; }
         @media print {
             body.printing-sj > *:not(#surat-jalan-modal),
             body.printing-nota > *:not(#nota-modal) {
@@ -47,74 +89,72 @@
     </style>
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 </head>
-<body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen">
+<body class="bg-[#f4f6f9] text-[#0f294a] flex flex-col min-h-screen">
 
     <!-- Kontainer Utama Aplikasi -->
     <div id="main-app" class="hidden flex flex-col md:flex-row min-h-screen w-full">
         
         <!-- SIDEBAR -->
-        <aside class="w-full md:w-72 bg-slate-900 text-white flex flex-col justify-between border-r border-slate-800">
+        <aside class="bt-sidebar w-full md:w-72 text-white flex flex-col justify-between shadow-xl">
             <div>
-                <!-- Header Sidebar -->
-                <div class="p-6 border-b border-slate-800 flex items-center gap-3">
-                    <div class="p-2.5 bg-amber-500 rounded-xl text-slate-950 font-black shadow-lg shadow-amber-500/20">
-                        <i data-lucide="hammer" class="w-6 h-6"></i>
-                    </div>
-                    <div>
-                        <h1 class="font-extrabold text-lg tracking-tight">BuildTrust <span class="text-amber-500">POS</span></h1>
-                        <p class="text-xs text-slate-400 font-medium">Sistem Keuangan Toko Bangunan</p>
+                <!-- Header Sidebar (Seragam dengan index.php & store.php) -->
+                <div class="p-6 border-b border-white/10 flex items-center gap-3">
+                    <div class="bt-brand-mark">BT</div>
+                    <div class="leading-tight">
+                        <h1 class="font-extrabold text-[17px] tracking-wide text-white">BUILDTRUST</h1>
+                        <p class="text-[10px] font-bold text-[#eab338] tracking-[1.4px] uppercase mt-0.5">POS &amp; AKUNTANSI</p>
                     </div>
                 </div>
 
                 <!-- Navigasi -->
                 <nav class="p-4 space-y-1">
-                    <button onclick="switchView('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all bg-amber-500 text-slate-950">
+                    <button onclick="switchView('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all bg-[#d99b26] text-[#08172b] shadow-lg shadow-[#d99b26]/20">
                         <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
                         <span>Dashboard Utama</span>
                     </button>
-                    <button onclick="switchView('kasir')" id="nav-kasir" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+                    <button onclick="switchView('kasir')" id="nav-kasir" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-white/80 hover:bg-white/10 hover:text-[#eab338] transition-all">
                         <i data-lucide="shopping-cart" class="w-5 h-5"></i>
                         <span>Transaksi Kasir</span>
                     </button>
-                    <button onclick="switchView('riwayat')" id="nav-riwayat" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+                    <button onclick="switchView('riwayat')" id="nav-riwayat" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-white/80 hover:bg-white/10 hover:text-[#eab338] transition-all">
                         <i data-lucide="history" class="w-5 h-5"></i>
                         <span>Riwayat & Shift</span>
                     </button>
-                    <button onclick="switchView('titipan')" id="nav-titipan" class="nav-btn w-full flex items-center justify-between gap-2 px-4 py-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+                    <button onclick="switchView('titipan')" id="nav-titipan" class="nav-btn w-full flex items-center justify-between gap-2 px-4 py-3 rounded-xl text-sm font-semibold text-white/80 hover:bg-white/10 hover:text-[#eab338] transition-all">
                         <span class="flex items-center gap-3">
                             <i data-lucide="package-check" class="w-5 h-5"></i>
                             <span>Titip Material</span>
                         </span>
-                        <span id="badge-titipan-count" class="hidden px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-amber-500 text-slate-950">0</span>
+                        <span id="badge-titipan-count" class="hidden px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-[#eab338] text-[#08172b]">0</span>
                     </button>
-                    <button onclick="switchView('online-orders')" id="nav-online-orders" class="nav-btn w-full flex items-center justify-between gap-2 px-4 py-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+                    <button onclick="switchView('online-orders')" id="nav-online-orders" class="nav-btn w-full flex items-center justify-between gap-2 px-4 py-3 rounded-xl text-sm font-semibold text-white/80 hover:bg-white/10 hover:text-[#eab338] transition-all">
                         <span class="flex items-center gap-3">
                             <i data-lucide="globe" class="w-5 h-5"></i>
                             <span>Pesanan Online</span>
                         </span>
                         <span id="badge-online-count" class="hidden px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-rose-500 text-white animate-pulse">0</span>
                     </button>
-                    <button onclick="switchView('supplier')" id="nav-supplier" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition-all hidden">
+                    <button onclick="switchView('supplier')" id="nav-supplier" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-white/80 hover:bg-white/10 hover:text-[#eab338] transition-all hidden">
                         <i data-lucide="truck" class="w-5 h-5"></i>
                         <span>Supplier</span>
                     </button>
-                    <button onclick="switchView('jurnal')" id="nav-jurnal" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+                    <button onclick="switchView('jurnal')" id="nav-jurnal" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-white/80 hover:bg-white/10 hover:text-[#eab338] transition-all">
                         <i data-lucide="book-open" class="w-5 h-5"></i>
                         <span>Jurnal Umum</span>
                     </button>
-                    <button onclick="switchView('bukubesar')" id="nav-bukubesar" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+                    <button onclick="switchView('bukubesar')" id="nav-bukubesar" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-white/80 hover:bg-white/10 hover:text-[#eab338] transition-all">
                         <i data-lucide="scale" class="w-5 h-5"></i>
                         <span>Buku Besar (T-Account)</span>
                     </button>
-                    <button onclick="switchView('stok')" id="nav-stok" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+                    <button onclick="switchView('stok')" id="nav-stok" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-white/80 hover:bg-white/10 hover:text-[#eab338] transition-all">
                         <i data-lucide="boxes" class="w-5 h-5"></i>
                         <span>Inventaris & Satuan</span>
                     </button>
-                    <button onclick="switchView('logs')" id="nav-logs" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+                    <button onclick="switchView('logs')" id="nav-logs" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-white/80 hover:bg-white/10 hover:text-[#eab338] transition-all">
                         <i data-lucide="shield-check" class="w-5 h-5"></i>
                         <span>Log Aktivitas</span>
                     </button>
-                    <button onclick="switchView('users')" id="nav-users" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition-all hidden">
+                    <button onclick="switchView('users')" id="nav-users" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-white/80 hover:bg-white/10 hover:text-[#eab338] transition-all hidden">
                         <i data-lucide="users" class="w-5 h-5"></i>
                         <span>Manajemen Karyawan</span>
                     </button>
@@ -122,19 +162,19 @@
             </div>
 
             <!-- Footer Sidebar - Profil Pembuat Dokumen & Logout -->
-            <div class="p-4 border-t border-slate-800 bg-slate-950/50 space-y-3">
+            <div class="p-4 border-t border-white/10 bg-[#08172b]/80 space-y-3">
                 <!-- Logged in User Profile Card -->
-                <div class="bg-slate-800/40 rounded-xl p-3 border border-slate-800 flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                        <div class="w-8.5 h-8.5 rounded-lg bg-amber-500 text-slate-950 font-extrabold flex items-center justify-center text-xs" id="sidebar-user-avatar">
+                <div class="bg-[#0f294a]/75 rounded-xl p-3 border border-white/10 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-lg bg-[#d99b26] text-[#08172b] font-extrabold flex items-center justify-center text-xs shrink-0" id="sidebar-user-avatar">
                             U
                         </div>
                         <div class="text-left leading-tight">
                             <p id="sidebar-user-name" class="text-xs font-bold text-white truncate max-w-[125px]">User</p>
-                            <p id="sidebar-user-role" class="text-[10px] text-slate-400 capitalize">Role</p>
+                            <p id="sidebar-user-role" class="text-[10px] text-[#eab338]/90 font-semibold capitalize">Role</p>
                         </div>
                     </div>
-                    <button onclick="handleLogout()" title="Keluar Sistem" class="p-2 text-rose-400 hover:text-white bg-rose-500/10 hover:bg-rose-500 rounded-lg transition-all">
+                    <button onclick="handleLogout()" title="Keluar Sistem" class="p-2 text-rose-400 hover:text-white bg-rose-500/15 hover:bg-rose-500 rounded-lg transition-all">
                         <i data-lucide="log-out" class="w-4 h-4"></i>
                     </button>
                 </div>
@@ -145,14 +185,14 @@
         <main class="flex-1 flex flex-col min-h-screen overflow-x-hidden">
             
             <!-- HEADER BAR -->
-            <header class="bg-white border-b border-slate-200 h-20 px-6 flex items-center justify-between sticky top-0 z-30 shadow-sm">
+            <header class="bg-white border-b border-[#e3e8ef] h-20 px-6 flex items-center justify-between sticky top-0 z-30 shadow-sm">
                 <div class="flex items-center gap-4">
-                    <button class="md:hidden p-2 text-slate-600 rounded-lg hover:bg-slate-100">
+                    <button class="md:hidden p-2 text-[#0f294a] rounded-lg hover:bg-slate-100">
                         <i data-lucide="menu" class="w-6 h-6"></i>
                     </button>
                     <div>
-                        <h2 id="view-title" class="text-xl font-bold text-slate-900">Dashboard Utama</h2>
-                        <p class="text-xs text-slate-500 font-medium">Visualisasi Manajemen Kasir & Jurnal Akuntansi</p>
+                        <h2 id="view-title" class="text-xl font-extrabold text-[#0f294a]">Dashboard Utama</h2>
+                        <p class="text-xs text-[#5a6778] font-medium">Visualisasi Manajemen Kasir & Jurnal Akuntansi</p>
                     </div>
                 </div>
 
@@ -161,14 +201,14 @@
                         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                         Status Sistem Online
                     </div>
-                    <div class="h-8 w-px bg-slate-200"></div>
-                    <div class="flex items-center gap-2">
-                        <div class="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center font-bold text-slate-700">
+                    <div class="h-8 w-px bg-[#e3e8ef]"></div>
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-10 h-10 rounded-xl bg-[#08172b] border-2 border-[#eab338] flex items-center justify-center font-extrabold text-xs text-[#eab338] tracking-wide shadow-sm">
                             BT
                         </div>
                         <div class="hidden sm:block text-left">
-                            <p id="header-user-name" class="text-xs font-bold text-slate-800">Administrator Utama</p>
-                            <p id="header-user-role" class="text-[10px] text-slate-400">Hak Akses: Penuh</p>
+                            <p id="header-user-name" class="text-xs font-bold text-[#0f294a]">Administrator Utama</p>
+                            <p id="header-user-role" class="text-[10px] text-[#5a6778] font-medium">Hak Akses: Penuh</p>
                         </div>
                     </div>
                 </div>
@@ -243,7 +283,7 @@
                                     <h4 class="font-bold text-slate-900">Aliran Akun Kas & Pendapatan</h4>
                                     <p class="text-xs text-slate-400">Pencatatan real-time otomatis dari Buku Besar</p>
                                 </div>
-                                <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg">Update Setiap Detik</span>
+                                <span class="text-xs font-bold text-[#0f294a] bg-[#d99b26]/15 border border-[#d99b26]/35 px-2.5 py-1 rounded-lg">Update Setiap Detik</span>
                             </div>
                             <div class="h-64 flex items-center justify-center">
                                 <canvas id="financialChart" class="w-full h-full"></canvas>
@@ -317,15 +357,9 @@
                                     </button>
                                 </div>
                                 
-                                <!-- Category Chips -->
+                                <!-- Category Chips (Dirender dinamis sesuai kategori produk) -->
                                 <div class="flex gap-1.5 overflow-x-auto w-full pb-1 sm:pb-0" id="category-chips">
-                                    <button onclick="setCategoryFilter('Semua')" class="chip-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white transition-all">Semua</button>
-                                    <button onclick="setCategoryFilter('Semen')" class="chip-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">Semen</button>
-                                    <button onclick="setCategoryFilter('Pipa')" class="chip-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">Pipa</button>
-                                    <button onclick="setCategoryFilter('Besi')" class="chip-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">Besi</button>
-                                    <button onclick="setCategoryFilter('Cat')" class="chip-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">Cat</button>
-                                    <button onclick="setCategoryFilter('Kayu')" class="chip-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">Kayu</button>
-                                    <button onclick="setCategoryFilter('Alat Bangunan')" class="chip-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">Alat Bangunan</button>
+                                    <button onclick="setCategoryFilter('Semua')" class="chip-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white transition-all">Semua</button>
                                 </div>
                             </div>
                             
@@ -958,13 +992,20 @@
                     </div>
                     <div>
                         <label class="block text-slate-600 font-bold mb-1">Kategori</label>
-                        <select id="add-kategori" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-amber-500">
+                        <select id="add-kategori" onchange="refreshProductImagePreview()" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-amber-500">
                             <option value="Semen">Semen</option>
                             <option value="Pipa">Pipa PVC</option>
                             <option value="Besi">Besi Beton</option>
                             <option value="Cat">Cat & Coating</option>
                             <option value="Kayu">Perkayuan</option>
                             <option value="Alat Bangunan">Alat & Perkakas Bangunan</option>
+                            <option value="Keramik & Lantai">Keramik & Lantai</option>
+                            <option value="Kelistrikan">Kelistrikan</option>
+                            <option value="Atap & Plafon">Atap & Plafon</option>
+                            <option value="Pintu & Sanitasi">Pintu & Sanitasi</option>
+                            <option value="Kaca & Aluminium">Kaca & Aluminium</option>
+                            <option value="Safety & K3">Safety & K3</option>
+                            <option value="Perekat & Chemical">Perekat & Chemical</option>
                         </select>
                     </div>
                 </div>
@@ -999,6 +1040,26 @@
                 <div>
                     <label class="block text-slate-600 font-bold mb-1">Pilihan Warna Cat (Khusus Kategori Cat)</label>
                     <input type="text" id="add-warna" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-amber-500" placeholder="Contoh: Putih:#FFFFFF,Abu:#94A3B8,Krem:#FEF3C7">
+                </div>
+
+                <!-- Upload Gambar Produk (Tahap 5) -->
+                <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-slate-700 font-bold">Foto Produk (Opsional)</label>
+                        <button type="button" id="btn-remove-gambar" onclick="removeSelectedProductImage()" class="hidden text-[11px] font-bold text-rose-600 hover:text-rose-700 hover:underline">
+                            Hapus Foto
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="w-20 h-16 rounded-xl overflow-hidden border border-slate-200 bg-slate-900 shrink-0 shadow-2xs">
+                            <img id="add-gambar-preview" src="assets/img/categories/semen.jpg" alt="Preview Produk" class="w-full h-full object-cover" />
+                        </div>
+                        <div class="flex-1 min-w-0 space-y-1">
+                            <input type="file" id="add-gambar" name="gambar" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onchange="handleProductImageChange(event)" class="block w-full text-[11px] text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-slate-900 file:text-amber-400 hover:file:bg-slate-800 cursor-pointer" />
+                            <p id="add-gambar-info" class="text-[10px] text-slate-400">Format JPG, JPEG, PNG, WEBP &bull; Maks. 2 MB. Kosongkan untuk gambar otomatis sesuai kategori.</p>
+                        </div>
+                    </div>
+                    <input type="hidden" id="add-hapus-gambar" value="0">
                 </div>
 
                 <div class="pt-3 border-t border-slate-100 flex gap-2">
@@ -1527,15 +1588,16 @@
     </div>
 
     <!-- LAYAR LOGIN & REGISTRASI MODERN -->
-    <div id="login-screen" class="fixed inset-0 bg-slate-950 flex items-center justify-center z-50 p-4">
-        <div class="absolute inset-0 opacity-20 bg-[radial-gradient(#f59e0b_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none"></div>
-        <div class="bg-slate-900 border border-slate-800/80 rounded-3xl shadow-2xl shadow-amber-500/5 w-full max-w-md overflow-hidden relative p-8 space-y-6 animate-in fade-in zoom-in-95 duration-300">
+    <div id="login-screen" class="fixed inset-0 bg-[#08172b] flex items-center justify-center z-50 p-4">
+        <div class="absolute inset-0 opacity-20 bg-[radial-gradient(#eab338_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none"></div>
+        <div class="bg-[#0f294a] border border-white/10 rounded-3xl shadow-2xl shadow-black/40 w-full max-w-md overflow-hidden relative p-8 space-y-6 animate-in fade-in zoom-in-95 duration-300">
             <div class="text-center space-y-2">
-                <div class="w-14 h-14 bg-amber-500 rounded-2xl text-slate-950 font-black flex items-center justify-center shadow-lg shadow-amber-500/20 mx-auto">
-                    <i data-lucide="hammer" class="w-8 h-8"></i>
+                <div class="w-14 h-14 rounded-2xl border-2 border-[#eab338] bg-[#08172b] text-[#eab338] font-black text-xl tracking-wide flex items-center justify-center shadow-lg shadow-black/30 mx-auto">
+                    BT
                 </div>
-                <h3 class="text-2xl font-black tracking-tight text-white">BuildTrust <span class="text-amber-500">POS</span></h3>
-                <p id="auth-subtitle" class="text-xs text-slate-400 font-medium">Sistem Keuangan & Kasir Toko Bangunan</p>
+                <h3 class="text-2xl font-black tracking-wide text-white">BUILDTRUST</h3>
+                <p class="text-[11px] font-bold text-[#eab338] tracking-[1.6px] uppercase -mt-1">POS &amp; AKUNTANSI</p>
+                <p id="auth-subtitle" class="text-xs text-slate-300 font-medium">Sistem Keuangan & Kasir Toko Bangunan</p>
             </div>
             
             <!-- FORM LOGIN -->
@@ -2033,34 +2095,38 @@
             };
             document.getElementById('view-title').innerText = titleMap[viewId];
 
-            // Update Class Active Tombol Navigasi
+            // Update Class Active Tombol Navigasi (Navy & Gold konsisten dengan index.php & store.php)
             document.querySelectorAll('.nav-btn').forEach(btn => {
                 btn.classList.remove(
-                    "bg-amber-500",
-                    "text-slate-950",
+                    "bg-[#d99b26]",
+                    "text-[#08172b]",
+                    "font-bold",
                     "shadow-lg",
-                    "shadow-amber-500/10"
+                    "shadow-[#d99b26]/20"
                 );
 
                 btn.classList.add(
-                    "text-slate-300",
-                    "hover:bg-slate-800",
-                    "hover:text-white"
+                    "text-white/80",
+                    "font-semibold",
+                    "hover:bg-white/10",
+                    "hover:text-[#eab338]"
                 );
             });
             const activeBtn = document.getElementById('nav-' + viewId);
             if (activeBtn) {
                 activeBtn.classList.remove(
-                    "text-slate-300",
-                    "hover:bg-slate-800",
-                    "hover:text-white"
+                    "text-white/80",
+                    "font-semibold",
+                    "hover:bg-white/10",
+                    "hover:text-[#eab338]"
                 );
 
                 activeBtn.classList.add(
-                    "bg-amber-500",
-                    "text-slate-950",
+                    "bg-[#d99b26]",
+                    "text-[#08172b]",
+                    "font-bold",
                     "shadow-lg",
-                    "shadow-amber-500/10"
+                    "shadow-[#d99b26]/20"
                 );
             }
 
@@ -2244,16 +2310,58 @@
             });
         }
 
+        // --- HELPER GAMBAR PRODUK & FALLBACK 13 KATEGORI (TAHAP 5) ---
+        function getCategoryFallbackImage(kategori) {
+            const k = (kategori || '').trim().toLowerCase();
+            if (k.includes('semen')) return 'assets/img/categories/semen.jpg';
+            if (k.includes('besi')) return 'assets/img/categories/besi.jpg';
+            if (k === 'cat' || k.includes('cat ')) return 'assets/img/categories/cat.jpg';
+            if (k.includes('pipa')) return 'assets/img/categories/pipa.jpg';
+            if (k.includes('kayu')) return 'assets/img/categories/kayu.jpg';
+            if (k.includes('alat')) return 'assets/img/categories/alat-bangunan.jpg';
+            if (k.includes('keramik') || k.includes('lantai')) return 'assets/img/categories/keramik-lantai.jpg';
+            if (k.includes('listrik')) return 'assets/img/categories/kelistrikan.jpg';
+            if (k.includes('atap') || k.includes('plafon')) return 'assets/img/categories/atap-plafon.jpg';
+            if (k.includes('pintu') || k.includes('sanitasi')) return 'assets/img/categories/pintu-sanitasi.jpg';
+            if (k.includes('kaca') || k.includes('aluminium')) return 'assets/img/categories/kaca-aluminium.jpg';
+            if (k.includes('safety') || k.includes('k3')) return 'assets/img/categories/safety-k3.jpg';
+            if (k.includes('perekat') || k.includes('chemical')) return 'assets/img/categories/perekat-chemical.jpg';
+            return 'assets/img/categories/default.jpg';
+        }
+
+        function getProductImageUrl(product) {
+            if (product && product.gambar && String(product.gambar).trim() !== '') {
+                return String(product.gambar).trim();
+            }
+            return getCategoryFallbackImage(product ? product.kategori : '');
+        }
+
+        function renderKasirCategoryChips() {
+            const wrap = document.getElementById('category-chips');
+            if (!wrap) return;
+            const catSet = new Set();
+            (products || []).forEach(p => {
+                const c = (p.kategori || '').trim();
+                if (c) catSet.add(c);
+            });
+            const orderedCats = ['Semua', ...Array.from(catSet).sort((a, b) => a.localeCompare(b))];
+            if (!orderedCats.includes(currentCategoryFilter)) {
+                currentCategoryFilter = 'Semua';
+            }
+            wrap.innerHTML = orderedCats.map(cat => {
+                const isActive = currentCategoryFilter === cat;
+                const safeCat = cat.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                const cls = isActive
+                    ? 'chip-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white transition-all'
+                    : 'chip-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all';
+                return `<button type="button" onclick="setCategoryFilter('${safeCat}')" class="${cls}">${cat}</button>`;
+            }).join('');
+        }
+
         // --- SYSTEM KASIR: KATALOG FILTER & CARI ---
         function setCategoryFilter(category) {
             currentCategoryFilter = category;
-            document.querySelectorAll('.chip-btn').forEach(btn => {
-                if (btn.innerText === category) {
-                    btn.className = "chip-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white transition-all";
-                } else {
-                    btn.className = "chip-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all";
-                }
-            });
+            renderKasirCategoryChips();
             filterKatalog();
         }
 
@@ -2337,17 +2445,28 @@
                     grosirBadgeHtml = `<p class="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md inline-block font-bold mt-1">Grosir mulai ${formatRupiah(lowestTier.harga_satuan)} (&ge;${formatQty(lowestTier.min_qty)} ${p.satuan})</p>`;
                 }
 
+                const fallbackImg = getCategoryFallbackImage(p.kategori);
+                const prodImg = getProductImageUrl(p);
+                const safeNamaAlt = (p.nama || '').replace(/"/g, '&quot;');
+
                 container.innerHTML += `
-                    <div class="border border-slate-200 hover:border-amber-400 p-4 rounded-2xl bg-slate-50 hover:bg-white transition-all duration-200 flex flex-col justify-between space-y-3 shadow-2xs">
-                        <div class="space-y-1">
-                            <div class="flex items-center justify-between">
-                                <span class="px-2 py-0.5 text-[9px] bg-slate-200 text-slate-600 font-bold rounded-md uppercase">${p.kategori}</span>
-                                <span class="text-[10px] font-semibold text-slate-400 font-mono">${p.konversi || ''}</span>
+                    <div class="border border-slate-200 hover:border-amber-400 p-3.5 rounded-2xl bg-slate-50 hover:bg-white transition-all duration-200 flex flex-col justify-between space-y-3 shadow-2xs">
+                        <div class="space-y-2">
+                            <div class="relative w-full h-28 rounded-xl overflow-hidden bg-slate-900 border border-slate-200">
+                                <img src="${prodImg}" alt="${safeNamaAlt}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}';" class="w-full h-full object-cover" />
+                                <span class="absolute top-2 left-2 px-2 py-0.5 text-[9px] bg-slate-900/90 text-amber-400 font-bold rounded-md uppercase backdrop-blur-xs">${p.kategori}</span>
+                                ${isLow ? `<span class="absolute top-2 right-2 text-[9px] bg-rose-500 text-white font-extrabold px-1.5 py-0.5 rounded-full shadow-xs">STOK MINIMUM</span>` : ''}
                             </div>
-                            <h5 class="font-extrabold text-slate-900 text-sm flex items-center">${p.nama} ${lowLabel}</h5>
-                            <p class="text-amber-600 font-extrabold text-sm">${formatRupiah(p.harga)} <span class="text-[10px] text-slate-400 font-medium">/ ${p.satuan}</span></p>
-                            ${grosirBadgeHtml}
-                            ${colorPickerHtml}
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[10px] font-semibold text-slate-500 truncate">${p.merk || ''}</span>
+                                    <span class="text-[10px] font-semibold text-slate-400 font-mono shrink-0">${p.konversi || ''}</span>
+                                </div>
+                                <h5 class="font-extrabold text-slate-900 text-sm leading-snug">${p.nama}</h5>
+                                <p class="text-amber-600 font-extrabold text-sm">${formatRupiah(p.harga)} <span class="text-[10px] text-slate-400 font-medium">/ ${p.satuan}</span></p>
+                                ${grosirBadgeHtml}
+                                ${colorPickerHtml}
+                            </div>
                         </div>
                         
                         <div class="flex items-center justify-between pt-2 border-t border-slate-100">
@@ -2489,6 +2608,7 @@
         // --- RENDER COMPONENT: KASIR ---
         function renderKasir() {
             renderShiftBanner();
+            renderKasirCategoryChips();
             filterKatalog();
             renderCart();
         }
@@ -3321,12 +3441,23 @@
                        </div>`
                     : `<span class="text-xs text-slate-300">-</span>`;
 
+                const fallbackImg = getCategoryFallbackImage(p.kategori);
+                const prodImg = getProductImageUrl(p);
+                const safeNamaAlt = (p.nama || '').replace(/"/g, '&quot;');
+
                 tbody.innerHTML += `
                     <tr class="hover:bg-slate-50 transition-colors">
                         <td class="p-4">
-                            <div class="font-bold text-slate-900">${p.nama}</div>
-                            <div class="text-[10px] text-slate-400">Merek: ${p.merk}</div>
-                            ${grosirPill}
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-10 rounded-xl overflow-hidden border border-slate-200 bg-slate-900 shrink-0">
+                                    <img src="${prodImg}" alt="${safeNamaAlt}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}';" class="w-full h-full object-cover" />
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="font-bold text-slate-900">${p.nama}</div>
+                                    <div class="text-[10px] text-slate-400">Merek: ${p.merk} ${p.gambar ? '&bull; <span class="text-emerald-600 font-semibold">Foto Kustom</span>' : ''}</div>
+                                    ${grosirPill}
+                                </div>
+                            </div>
                         </td>
                         <td class="p-4">
                             <span class="px-2 py-1 text-xs bg-slate-100 rounded-lg text-slate-600 font-medium">${p.kategori}</span>
@@ -4736,16 +4867,105 @@
             });
         }
 
-        // --- TAMBAH & EDIT MATERIAL ---
+        // --- TAMBAH & EDIT MATERIAL (DENGAN UPLOAD GAMBAR TAHAP 5) ---
+        let editingProductExistingImage = null;
+        let productPreviewObjectUrl = null;
+
+        function setProductPreviewSrc(src, fallbackSrc) {
+            const img = document.getElementById('add-gambar-preview');
+            if (!img) return;
+            img.onerror = function() {
+                this.onerror = null;
+                this.src = fallbackSrc || 'assets/img/categories/default.jpg';
+            };
+            img.src = src || fallbackSrc || 'assets/img/categories/default.jpg';
+        }
+
+        function refreshProductImagePreview() {
+            const fileInput = document.getElementById('add-gambar');
+            const hapusFlag = document.getElementById('add-hapus-gambar')?.value === '1';
+            const kategori = document.getElementById('add-kategori')?.value || '';
+            const fallback = getCategoryFallbackImage(kategori);
+            const btnRemove = document.getElementById('btn-remove-gambar');
+            const infoEl = document.getElementById('add-gambar-info');
+
+            if (fileInput && fileInput.files && fileInput.files[0]) {
+                if (productPreviewObjectUrl) URL.revokeObjectURL(productPreviewObjectUrl);
+                productPreviewObjectUrl = URL.createObjectURL(fileInput.files[0]);
+                setProductPreviewSrc(productPreviewObjectUrl, fallback);
+                if (btnRemove) btnRemove.classList.remove('hidden');
+                if (infoEl) infoEl.innerText = `File dipilih: ${fileInput.files[0].name} (${(fileInput.files[0].size / 1024).toFixed(0)} KB)`;
+            } else if (!hapusFlag && editingProductExistingImage) {
+                setProductPreviewSrc(editingProductExistingImage, fallback);
+                if (btnRemove) btnRemove.classList.remove('hidden');
+                if (infoEl) infoEl.innerText = 'Foto tersimpan aktif. Pilih file baru untuk mengganti atau klik Hapus Foto.';
+            } else {
+                setProductPreviewSrc(fallback, 'assets/img/categories/default.jpg');
+                if (btnRemove) btnRemove.classList.add('hidden');
+                if (infoEl) infoEl.innerText = 'Format JPG, JPEG, PNG, WEBP • Maks. 2 MB. Kosongkan untuk gambar otomatis sesuai kategori.';
+            }
+        }
+
+        function handleProductImageChange(event) {
+            const input = event.target;
+            const file = input.files && input.files[0];
+            if (!file) {
+                refreshProductImagePreview();
+                return;
+            }
+            const allowedExts = ['jpg', 'jpeg', 'png', 'webp'];
+            const ext = (file.name.split('.').pop() || '').toLowerCase();
+            if (!allowedExts.includes(ext)) {
+                input.value = '';
+                showDialogMessage('Format Tidak Didukung', 'Hanya file JPG, JPEG, PNG, atau WEBP yang diperbolehkan.', 'error');
+                refreshProductImagePreview();
+                return;
+            }
+            if (file.size > 2 * 1024 * 1024) {
+                input.value = '';
+                showDialogMessage('Ukuran File Terlalu Besar', 'Ukuran maksimal gambar produk adalah 2 MB.', 'error');
+                refreshProductImagePreview();
+                return;
+            }
+            document.getElementById('add-hapus-gambar').value = '0';
+            refreshProductImagePreview();
+        }
+
+        function removeSelectedProductImage() {
+            const fileInput = document.getElementById('add-gambar');
+            if (fileInput) fileInput.value = '';
+            if (productPreviewObjectUrl) {
+                URL.revokeObjectURL(productPreviewObjectUrl);
+                productPreviewObjectUrl = null;
+            }
+            document.getElementById('add-hapus-gambar').value = '1';
+            refreshProductImagePreview();
+        }
+
+        function ensureCategoryOptionExists(kategori) {
+            const sel = document.getElementById('add-kategori');
+            if (!sel || !kategori) return;
+            const exists = Array.from(sel.options).some(opt => opt.value === kategori);
+            if (!exists) {
+                const opt = document.createElement('option');
+                opt.value = kategori;
+                opt.textContent = kategori;
+                sel.appendChild(opt);
+            }
+        }
+
         function openAddProductModal() {
             if (!currentUser || !['owner', 'admin'].includes(currentUser.role)) {
                 showDialogMessage("Akses Ditolak", "Hanya Owner dan Admin yang dapat menambah material.", "error");
                 return;
             }
             editingProductId = null;
+            editingProductExistingImage = null;
             document.getElementById('product-form').reset();
+            document.getElementById('add-hapus-gambar').value = '0';
             document.getElementById('product-modal-title').innerText = "Tambah Material Bangunan Baru";
             document.getElementById('product-submit-btn').innerText = "Simpan Material";
+            refreshProductImagePreview();
             document.getElementById('product-modal').classList.remove('hidden');
         }
 
@@ -4758,12 +4978,15 @@
             if (!p) return;
 
             editingProductId = p.id;
+            editingProductExistingImage = p.gambar || null;
             document.getElementById('product-modal-title').innerText = "Edit Material Bangunan";
             document.getElementById('product-submit-btn').innerText = "Perbarui Material";
             document.getElementById('add-nama').value = p.nama || '';
             document.getElementById('add-barcode').value = p.barcode || '';
             document.getElementById('add-merk').value = p.merk || '';
-            document.getElementById('add-kategori').value = p.kategori || 'Semen';
+            const kat = (p.kategori || 'Semen').trim();
+            ensureCategoryOptionExists(kat);
+            document.getElementById('add-kategori').value = kat;
             document.getElementById('add-harga').value = p.harga || 0;
             document.getElementById('add-harga-modal').value = p.harga_modal ?? 0;
             document.getElementById('add-satuan').value = p.satuan || '';
@@ -4771,12 +4994,20 @@
             document.getElementById('add-stok-min').value = p.minStok ?? 0;
             document.getElementById('add-konversi').value = p.konversi || '';
             document.getElementById('add-warna').value = p.pilihan_warna || '';
+            document.getElementById('add-gambar').value = '';
+            document.getElementById('add-hapus-gambar').value = '0';
+            refreshProductImagePreview();
 
             document.getElementById('product-modal').classList.remove('hidden');
         }
 
         function closeProductModal() {
             editingProductId = null;
+            editingProductExistingImage = null;
+            if (productPreviewObjectUrl) {
+                URL.revokeObjectURL(productPreviewObjectUrl);
+                productPreviewObjectUrl = null;
+            }
             document.getElementById('product-modal').classList.add('hidden');
         }
 
@@ -4793,31 +5024,40 @@
             const minStok = parseFloat(document.getElementById('add-stok-min').value);
             const konversiRaw = document.getElementById('add-konversi').value;
             const pilihanWarna = document.getElementById('add-warna').value;
+            const gambarInput = document.getElementById('add-gambar');
+            const hapusGambar = document.getElementById('add-hapus-gambar').value;
 
             const action = editingProductId ? 'update_product' : 'add_product';
-            const payload = {
-                nama: nama,
-                barcode: barcode,
-                merk: merk,
-                kategori: kategori,
-                harga: harga,
-                harga_modal: isNaN(hargaModal) ? 0 : hargaModal,
-                satuan: satuan,
-                stok: isNaN(stok) ? 0 : stok,
-                minStok: isNaN(minStok) ? 0 : minStok,
-                konversi: konversiRaw,
-                pilihan_warna: pilihanWarna
-            };
+            const formData = new FormData();
+            formData.append('nama', nama);
+            formData.append('barcode', barcode);
+            formData.append('merk', merk);
+            formData.append('kategori', kategori);
+            formData.append('harga', isNaN(harga) ? 0 : harga);
+            formData.append('harga_modal', isNaN(hargaModal) ? 0 : hargaModal);
+            formData.append('satuan', satuan);
+            formData.append('stok', isNaN(stok) ? 0 : stok);
+            formData.append('minStok', isNaN(minStok) ? 0 : minStok);
+            formData.append('konversi', konversiRaw);
+            formData.append('pilihan_warna', pilihanWarna);
+            formData.append('hapus_gambar', hapusGambar);
             if (editingProductId) {
-                payload.id = editingProductId;
+                formData.append('id', editingProductId);
+            }
+            if (gambarInput && gambarInput.files && gambarInput.files[0]) {
+                formData.append('gambar', gambarInput.files[0]);
+            }
+
+            const submitBtn = document.getElementById('product-submit-btn');
+            const prevBtnText = submitBtn ? submitBtn.innerText : 'Simpan Material';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerText = 'Menyimpan...';
             }
 
             fetch(`api.php?action=${action}`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(payload)
+                body: formData
             })
             .then(res => res.json())
             .then(res => {
@@ -4840,6 +5080,12 @@
             .catch(err => {
                 showDialogMessage("Error", "Gagal menyimpan data material ke database.", "error");
                 console.error(err);
+            })
+            .finally(() => {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerText = prevBtnText;
+                }
             });
         }
 
@@ -5647,10 +5893,10 @@
 <div id="chatbot-widget" class="hidden no-print">
     <!-- Popup Jendela Chat -->
     <div id="chatbot-popup" class="hidden fixed bottom-24 right-5 z-40 w-[360px] sm:w-[410px] max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col animate-in fade-in slide-in-from-bottom-4 duration-200">
-        <!-- Header Navy + Accent Amber -->
-        <div class="bg-[#111827] text-white p-4 flex items-center justify-between border-b-2 border-[#F59E0B]">
+        <!-- Header Navy + Accent Gold -->
+        <div class="bg-[#08172b] text-white p-4 flex items-center justify-between border-b-2 border-[#d99b26]">
             <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-[#F59E0B] text-[#111827] flex items-center justify-center font-black shadow-md shadow-amber-500/20">
+                <div class="w-9 h-9 rounded-xl bg-[#d99b26] text-[#08172b] flex items-center justify-center font-black shadow-md shadow-[#d99b26]/20">
                     <i data-lucide="bot" class="w-5 h-5"></i>
                 </div>
                 <div>
@@ -5658,14 +5904,14 @@
                         <span>BuildTrust AI Assistant</span>
                         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                     </h4>
-                    <p id="chatbot-role-subtitle" class="text-[10px] text-amber-400 font-semibold">MySQL Real-Time • Role</p>
+                    <p id="chatbot-role-subtitle" class="text-[10px] text-[#eab338] font-semibold">MySQL Real-Time • Role</p>
                 </div>
             </div>
             <div class="flex items-center gap-1">
-                <button type="button" onclick="resetChatbotMessages()" title="Bersihkan Percakapan" class="p-1.5 text-slate-400 hover:text-amber-400 rounded-lg hover:bg-slate-800 transition-colors">
+                <button type="button" onclick="resetChatbotMessages()" title="Bersihkan Percakapan" class="p-1.5 text-slate-400 hover:text-[#eab338] rounded-lg hover:bg-white/10 transition-colors">
                     <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                 </button>
-                <button type="button" onclick="toggleChatbot()" title="Tutup Asisten" class="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors">
+                <button type="button" onclick="toggleChatbot()" title="Tutup Asisten" class="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-white/10 transition-colors">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
@@ -5691,7 +5937,7 @@
                 autocomplete="off"
                 placeholder="Tanya stok, omzet, titipan, atau simulasi..."
                 class="flex-1 bg-slate-50 border border-slate-200 focus:border-[#F59E0B] focus:bg-white rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:outline-none transition-all">
-            <button type="submit" id="chatbot-send-btn" class="px-3.5 py-2 bg-[#F59E0B] hover:bg-amber-400 text-[#111827] rounded-xl font-extrabold text-xs flex items-center gap-1 shadow-sm transition-all shrink-0">
+            <button type="submit" id="chatbot-send-btn" class="px-3.5 py-2 bg-[#d99b26] hover:bg-[#eab338] text-[#08172b] rounded-xl font-extrabold text-xs flex items-center gap-1 shadow-sm transition-all shrink-0">
                 <i data-lucide="send" class="w-3.5 h-3.5"></i>
                 <span>Kirim</span>
             </button>
@@ -5703,13 +5949,42 @@
         id="chatbot-fab"
         onclick="toggleChatbot()"
         title="Buka BuildTrust AI Assistant"
-        class="fixed bottom-6 right-5 z-40 bg-[#111827] hover:bg-[#F59E0B] text-white hover:text-[#111827] border-2 border-[#F59E0B] rounded-full px-4 py-3 shadow-2xl shadow-slate-900/40 flex items-center gap-2 font-extrabold text-xs transition-all duration-200 active:scale-95 group">
+        class="fixed bottom-6 right-5 z-40 bg-[#08172b] hover:bg-[#d99b26] text-white hover:text-[#08172b] border-2 border-[#eab338] rounded-full px-4 py-3 shadow-2xl shadow-slate-900/40 flex items-center gap-2 font-extrabold text-xs transition-all duration-200 active:scale-95 group">
         <span class="relative flex items-center justify-center">
-            <i data-lucide="sparkles" class="w-5 h-5 text-[#F59E0B] group-hover:text-[#111827] transition-colors"></i>
-            <span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#111827]"></span>
+            <i data-lucide="sparkles" class="w-5 h-5 text-[#eab338] group-hover:text-[#08172b] transition-colors"></i>
+            <span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#08172b]"></span>
         </span>
         <span class="hidden sm:inline">AI Asisten</span>
     </button>
 </div>
+
+<?php
+    $bt_chat_role = 'admin';
+    $bt_chat_name = 'Admin Toko';
+    include 'chat_widget.php';
+?>
+<style>
+    /* Posisi tombol Live Chat CS tepat di atas tombol AI Asisten agar tidak bertumpuk */
+    #bt-chat-fab {
+        position: fixed !important;
+        bottom: 84px !important;
+        right: 20px !important;
+        z-index: 9999 !important;
+        background: #08172b !important;
+        border: 1.5px solid #eab338 !important;
+    }
+    #bt-chat-fab:hover {
+        background: #0f294a !important;
+    }
+    #bt-chat-box {
+        position: fixed !important;
+        bottom: 140px !important;
+        right: 20px !important;
+        z-index: 10000 !important;
+    }
+    @media print {
+        #bt-chat-fab, #bt-chat-box { display: none !important; }
+    }
+</style>
 </body>
 </html>

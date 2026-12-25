@@ -74,7 +74,7 @@
       display: flex; align-items: center;
       background:
         linear-gradient(90deg, rgba(8,23,43,0.94) 0%, rgba(15,41,74,0.82) 52%, rgba(15,41,74,0.25) 100%),
-        url("Nova-Bootstrap5_beta1-1.0.0/assets/img/hero/hero-material.jpg") center/cover no-repeat,
+        url("assets/img/hero.jpg") center/cover no-repeat,
         var(--navy-900);
       color: #fff;
       padding: 72px 0 110px;
@@ -252,27 +252,27 @@
       <h2 class="section-title">Satu Platform. Solusi Lengkap Toko Material.</h2>
       <div class="modules-grid">
         <article class="mod-card">
-          <div class="mod-thumb" style="background-image:url('Nova-Bootstrap5_beta1-1.0.0/assets/img/modules/kasir.jpg');"><div class="mod-badge">01</div></div>
+          <div class="mod-thumb" style="background-image:url('assets/img/kasir.jpg');"><div class="mod-badge">01</div></div>
           <div class="mod-body"><h3>Kasir & Transaksi</h3><p>Transaksi cepat, cetak struk, dan pencatatan pembayaran tunai maupun non-tunai.</p><a class="mod-link" href="store.php">Lihat Modul →</a></div>
         </article>
         <article class="mod-card">
-          <div class="mod-thumb" style="background-image:url('Nova-Bootstrap5_beta1-1.0.0/assets/img/modules/stok.jpg');"><div class="mod-badge">02</div></div>
+          <div class="mod-thumb" style="background-image:url('assets/img/stok.jpg');"><div class="mod-badge">02</div></div>
           <div class="mod-body"><h3>Manajemen Stok</h3><p>Pantau semen, cat, besi, bata, dan material lain dengan kartu stok real-time.</p><a class="mod-link" href="dashboard.php">Lihat Modul →</a></div>
         </article>
         <article class="mod-card">
-          <div class="mod-thumb" style="background-image:url('Nova-Bootstrap5_beta1-1.0.0/assets/img/modules/supplier.jpg');"><div class="mod-badge">03</div></div>
+          <div class="mod-thumb" style="background-image:url('assets/img/supplier.jpg');"><div class="mod-badge">03</div></div>
           <div class="mod-body"><h3>Manajemen Supplier</h3><p>Kelola pemasok, surat jalan, pembelian, dan riwayat pengiriman material.</p><a class="mod-link" href="dashboard.php">Lihat Modul →</a></div>
         </article>
         <article class="mod-card">
-          <div class="mod-thumb" style="background-image:url('Nova-Bootstrap5_beta1-1.0.0/assets/img/modules/grosir.jpg');"><div class="mod-badge">04</div></div>
+          <div class="mod-thumb" style="background-image:url('assets/img/grosir.jpg');"><div class="mod-badge">04</div></div>
           <div class="mod-body"><h3>Harga Grosir & Diskon</h3><p>Atur harga bertingkat untuk kontraktor, tukang, dan pembelian partai besar.</p><a class="mod-link" href="store.php">Lihat Modul →</a></div>
         </article>
         <article class="mod-card">
-          <div class="mod-thumb" style="background-image:url('Nova-Bootstrap5_beta1-1.0.0/assets/img/modules/riwayat.jpg');"><div class="mod-badge">05</div></div>
+          <div class="mod-thumb" style="background-image:url('assets/img/riwayat.jpg');"><div class="mod-badge">05</div></div>
           <div class="mod-body"><h3>Riwayat Transaksi</h3><p>Telusuri nota, retur barang, dan status pembayaran kapan saja.</p><a class="mod-link" href="dashboard.php">Lihat Modul →</a></div>
         </article>
         <article class="mod-card">
-          <div class="mod-thumb" style="background-image:url('Nova-Bootstrap5_beta1-1.0.0/assets/img/modules/jurnal.jpg');"><div class="mod-badge">06</div></div>
+          <div class="mod-thumb" style="background-image:url('assets/img/jurnal.jpg');"><div class="mod-badge">06</div></div>
           <div class="mod-body"><h3>Jurnal Keuangan</h3><p>Posting jurnal otomatis, neraca, dan laba rugi tanpa rekap manual.</p><a class="mod-link" href="dashboard.php">Lihat Modul →</a></div>
         </article>
       </div>
@@ -289,9 +289,9 @@
         <a class="mod-link" href="dashboard.php">Lihat Semua Panduan →</a>
       </div>
       <div class="articles-grid">
-        <article class="art-card"><div class="art-thumb"></div><div class="art-body"><div class="art-date">29 Des 2026</div><h3>Tips Menyimpan Stok Semen di Gudang</h3><p>Hindari kelembapan lantai dan tumpukan berlebih agar semen tidak membatu.</p><a class="mod-link" href="dashboard.php">Baca Selengkapnya →</a></div></article>
-        <article class="art-card"><div class="art-thumb"></div><div class="art-body"><div class="art-date">16 Des 2026</div><h3>Mengatur Harga Grosir Bertingkat</h3><p>Strategi margin yang sehat untuk pelanggan kontraktor dan tukang tetap.</p><a class="mod-link" href="dashboard.php">Baca Selengkapnya →</a></div></article>
-        <article class="art-card"><div class="art-thumb"></div><div class="art-body"><div class="art-date">19 Des 2026</div><h3>Manfaat Jurnal Otomatis Toko Material</h3><p>Kurangi selisih kas dan percepat tutup buku bulanan tim keuangan.</p><a class="mod-link" href="dashboard.php">Baca Selengkapnya →</a></div></article>
+        <article class="art-card"><div class="art-thumb" style="background-image:url('assets/img/artikel-1.jpg');"></div><div class="art-body"><div class="art-date">29 Des 2026</div><h3>Tips Menyimpan Stok Semen di Gudang</h3><p>Hindari kelembapan lantai dan tumpukan berlebih agar semen tidak membatu.</p><a class="mod-link" href="dashboard.php">Baca Selengkapnya →</a></div></article>
+        <article class="art-card"><div class="art-thumb" style="background-image:url('assets/img/artikel-2.jpg');"></div><div class="art-body"><div class="art-date">16 Des 2026</div><h3>Mengatur Harga Grosir Bertingkat</h3><p>Strategi margin yang sehat untuk pelanggan kontraktor dan tukang tetap.</p><a class="mod-link" href="dashboard.php">Baca Selengkapnya →</a></div></article>
+        <article class="art-card"><div class="art-thumb" style="background-image:url('assets/img/artikel-3.jpg');"></div><div class="art-body"><div class="art-date">19 Des 2026</div><h3>Manfaat Jurnal Otomatis Toko Material</h3><p>Kurangi selisih kas dan percepat tutup buku bulanan tim keuangan.</p><a class="mod-link" href="dashboard.php">Baca Selengkapnya →</a></div></article>
       </div>
     </div>
   </section>
