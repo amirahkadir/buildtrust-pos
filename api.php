@@ -1989,7 +1989,13 @@ try {
             break;
 
         case 'clear_logs':
-    case 'reset_jurnal':
+            $pdo->beginTransaction();
+            $pdo->exec("DELETE FROM activity_logs");
+
+            $stmtLog = $pdo->prepare("INSERT INTO activity_logs (user, aksi, tipe) VALUES (?, ?, ?)");
+            $stmtLog->execute(['System Guard', 'Log sistem dibersihkan oleh ' . $_SESSION['nama'], 'info']);
+
+            $pdo->commit();
 
             echo json_encode([
                 'status' => 'success',
